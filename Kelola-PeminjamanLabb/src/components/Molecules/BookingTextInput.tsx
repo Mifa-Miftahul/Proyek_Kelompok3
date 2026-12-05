@@ -1,12 +1,14 @@
-import React from 'react';
+
+import React, { useState } from "react";
 import {
-  View,
-  TextInput,
   StyleSheet,
-  TextInputProps,
-} from 'react-native';
-import FormLabel from './FormLabel';
-import InputError from './InputError';
+  TextInput,
+  type TextInputProps,
+  View,
+} from "react-native";
+
+import FormLabel from "./FormLabel";
+import InputError from "./InputError";
 
 type Props = TextInputProps & {
   label: string;
@@ -14,23 +16,50 @@ type Props = TextInputProps & {
   error?: string;
 };
 
+const C = {
+  blue: "#2859D8",
+  heading: "#132445",
+  border: "#DCE5F3",
+  red: "#CE4653",
+};
+
 export default function BookingTextInput({
   label,
   required = false,
   error,
+  style,
+  onFocus,
+  onBlur,
   ...inputProps
 }: Props) {
+  const [focused, setFocused] =
+    useState(false);
+
   return (
     <View style={styles.container}>
-      <FormLabel label={label} required={required} />
+      <FormLabel
+        label={label}
+        required={required}
+      />
 
       <TextInput
         {...inputProps}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         placeholderTextColor="#94A3B8"
         style={[
           styles.input,
-          inputProps.multiline && styles.multiline,
-          error && styles.inputError,
+          inputProps.multiline &&
+            styles.multiline,
+          focused && styles.focused,
+          !!error && styles.errorBorder,
+          style,
         ]}
       />
 
@@ -41,24 +70,36 @@ export default function BookingTextInput({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 16,
+    width: "100%",
+    marginBottom: 17,
   },
+
   input: {
-    minHeight: 46,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    color: '#1E293B',
+    minHeight: 53,
+    borderWidth: 1.3,
+    borderColor: C.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    color: C.heading,
     fontSize: 13,
-    backgroundColor: '#FFFFFF',
+    fontWeight: "500",
+    backgroundColor: "#F8FAFF",
   },
+
   multiline: {
-    minHeight: 85,
-    paddingTop: 12,
-    textAlignVertical: 'top',
+    minHeight: 108,
+    paddingTop: 13,
+    textAlignVertical: "top",
   },
-  inputError: {
-    borderColor: '#DC2626',
+
+  focused: {
+    borderColor: C.blue,
+    backgroundColor: "#FFFFFF",
+  },
+
+  errorBorder: {
+    borderColor: C.red,
+    backgroundColor: "#FFFAFA",
   },
 });

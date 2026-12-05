@@ -1,22 +1,20 @@
-import React from 'react';
+
+import React, { useRef } from "react";
 import {
+  Animated,
+  Easing,
   Pressable,
   Text,
   View,
   StyleSheet,
-  Platform,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-
-const COLORS = {
-  navy: '#223F91',
-  white: '#FFFFFF',
-  paleBlue: '#E0E7FF',
-};
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 type BottomNavItemProps = {
   label: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: React.ComponentProps<
+    typeof Ionicons
+  >["name"];
   active?: boolean;
   onPress: () => void;
 };
@@ -27,101 +25,124 @@ export default function BottomNavItem({
   active = false,
   onPress,
 }: BottomNavItemProps) {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const animate = (value: number) => {
+    Animated.timing(scale, {
+      toValue: value,
+      duration: 125,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  };
+
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
-      onHoverIn={() => {}}
-      style={({ pressed }) => [
-        styles.item,
-        pressed && styles.pressed,
+    <Animated.View
+      style={[
+        styles.wrapper,
+        { transform: [{ scale }] },
       ]}
     >
-      <View
-        style={[
-          styles.iconContainer,
-          active && styles.activeIconContainer,
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => animate(0.92)}
+        onPressOut={() => animate(1)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: active }}
+        style={({ pressed }) => [
+          styles.item,
+          pressed && styles.pressed,
         ]}
       >
-        <Ionicons
-          name={icon}
-          size={26}
-          color={active ? COLORS.navy : COLORS.white}
-        />
-      </View>
+        {active && (
+          <View style={styles.activeIndicator} />
+        )}
 
-      <Text
-        style={[
-          styles.label,
-          active && styles.activeLabel,
-        ]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-    </Pressable>
+        <View
+          style={[
+            styles.iconContainer,
+            active && styles.activeIconContainer,
+          ]}
+        >
+          <Ionicons
+            name={icon}
+            size={22}
+            color={
+              active ? "#2859D8" : "#8794AC"
+            }
+          />
+        </View>
+
+        <Text
+          style={[
+            styles.label,
+            active && styles.activeLabel,
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  item: {
+  wrapper: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 54,
-    gap: 3,
-    borderRadius: 12,
-    ...Platform.select({
-      web: {
-        cursor: 'pointer',
-      },
-    }),
+    minWidth: 0,
+  },
+
+  item: {
+    width: "100%",
+    minHeight: 68,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 2,
+    gap: 4,
+    position: "relative",
+  },
+
+  activeIndicator: {
+    position: "absolute",
+    top: 0,
+    width: 24,
+    height: 3,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+    backgroundColor: "#2859D8",
   },
 
   iconContainer: {
-    width: 42,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
+    width: 48,
+    height: 35,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   activeIconContainer: {
-    backgroundColor: COLORS.white,
-    width: 47,
-    height: 39,
-    marginTop: -15,
-    borderRadius: 18,
-    shadowColor: '#0F172A',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.18,
-    shadowRadius: 3,
-    elevation: 4,
-    ...Platform.select({
-      web: {
-        boxShadow: '0px 2px 5px rgba(15, 23, 42, 0.18)',
-      },
-    }),
+    backgroundColor: "#E8EFFF",
   },
 
   label: {
-    color: COLORS.paleBlue,
-    fontSize: 8,
-    fontWeight: '500',
-    textAlign: 'center',
+    width: "100%",
+    color: "#74829A",
+    fontSize: 10,
+    lineHeight: 14,
+    textAlign: "center",
+    fontWeight: "500",
   },
 
   activeLabel: {
-    color: COLORS.white,
-    fontWeight: '700',
+    color: "#2859D8",
+    fontWeight: "800",
   },
 
   pressed: {
-    opacity: 0.75,
+    backgroundColor: "#F1F5FF",
   },
 });

@@ -1,25 +1,53 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import React, { useRef } from "react";
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import {
+  Ionicons,
+  MaterialCommunityIcons,
+} from "@expo/vector-icons";
 
 type Tone = "blue" | "yellow" | "green" | "red";
 
-const TONES: Record<Tone, { bg: string; fg: string }> = {
-  blue: { bg: "#DCEBFF", fg: "#223F91" },
-  yellow: { bg: "#FEF3C7", fg: "#D97706" },
-  green: { bg: "#D1FAE5", fg: "#059669" },
-  red: { bg: "#FEE2E2", fg: "#EF4444" },
-};
+const TONES = {
+  blue: {
+    background: "#E7EEFF",
+    iconBackground: "#D2DFFF",
+    foreground: "#2859D8",
+  },
+  yellow: {
+    background: "#FFF5DE",
+    iconBackground: "#FFE8AC",
+    foreground: "#AC720B",
+  },
+  green: {
+    background: "#E1F7EB",
+    iconBackground: "#C4EED7",
+    foreground: "#168452",
+  },
+  red: {
+    background: "#FFE8E8",
+    iconBackground: "#FFD0D3",
+    foreground: "#CF4653",
+  },
+} as const;
 
 type StatTileProps = {
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+  icon: React.ComponentProps<
+    typeof MaterialCommunityIcons
+  >["name"];
   value: number | string;
   label: string;
   tone?: Tone;
   onPress?: () => void;
 };
 
-// Kartu angka kecil untuk ringkasan di dashboard / riwayat.
 export default function StatTile({
   icon,
   value,
@@ -28,73 +56,140 @@ export default function StatTile({
   onPress,
 }: StatTileProps) {
   const color = TONES[tone];
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const animate = (target: number) => {
+    Animated.timing(scale, {
+      toValue: target,
+      duration: 130,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  };
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={`${label}: ${value}`}
-      style={({ pressed }) => [
-        styles.tile,
-        pressed && onPress && styles.pressed,
+    <Animated.View
+      style={[
+        styles.wrapper,
+        { transform: [{ scale }] },
       ]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: color.bg }]}>
-        <MaterialCommunityIcons name={icon} size={20} color={color.fg} />
-      </View>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        onPressIn={() => {
+          if (onPress) animate(0.97);
+        }}
+        onPressOut={() => {
+          if (onPress) animate(1);
+        }}
+        accessibilityRole={
+          onPress ? "button" : undefined
+        }
+        accessibilityLabel={`${label}: ${value}`}
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: color.background },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.topRow}>
+          <View
+            style={[
+              styles.iconBox,
+              {
+                backgroundColor:
+                  color.iconBackground,
+              },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={icon}
+              size={23}
+              color={color.foreground}
+            />
+          </View>
 
-      <View style={styles.textWrap}>
-        <Text style={[styles.value, { color: color.fg }]}>{value}</Text>
-        <Text style={styles.label} numberOfLines={1}>
-          {label}
-        </Text>
-      </View>
-    </Pressable>
+          {onPress && (
+  <Ionicons
+    name="chevron-forward"
+    size={18}
+    color={color.foreground}
+  />
+)}
+        </View>
+
+        <View style={styles.bottomContent}>
+          <Text
+            style={styles.value}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {value}
+          </Text>
+
+          <Text
+            style={styles.label}
+            numberOfLines={2}
+          >
+            {label}
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: {
-    flexBasis: "47%",
+  wrapper: {
+    flexBasis: "46%",
     flexGrow: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#F0F4FA",
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    elevation: 2,
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
+    minWidth: 0,
   },
+
+  card: {
+    width: "100%",
+    minHeight: 151,
+    padding: 16,
+    borderRadius: 20,
+    justifyContent: "space-between",
+  },
+
   pressed: {
-    opacity: 0.75,
+    opacity: 0.78,
   },
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+
+  topRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+
+  iconBox: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  textWrap: {
-    flex: 1,
-    minWidth: 0,
+
+  bottomContent: {
+    marginTop: 14,
   },
+
   value: {
-    fontSize: 20,
-    fontWeight: "800",
+    color: "#18243D",
+    fontSize: 32,
+    fontWeight: "900",
+    letterSpacing: -1.1,
+    fontVariant: ["tabular-nums"],
   },
+
   label: {
-    color: "#64748B",
-    fontSize: 10,
-    fontWeight: "500",
-    marginTop: 1,
+    color: "#43536A",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+    marginTop: 4,
   },
 });

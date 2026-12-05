@@ -1,41 +1,52 @@
-import React from 'react';
+
+import React from "react";
+
 import {
   View,
   ScrollView,
   StatusBar,
   StyleSheet,
-  Platform,
   useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+} from "react-native";
 
-import LaboranHeader from '../Molecules/LaboranHeader';
-import Toast from '../Molecules/Toast';
-import LaboranBottomNavigation, { LaboranRoute } from './LaboranBottomNavigation';
-import LaboranSidebar from './LaboranSidebar';
+import { SafeAreaView } from "react-native-safe-area-context";
 
-const COLORS = {
-  navy: '#223F91',
-  background: '#F5F7FB',
-  border: '#E2E8F0',
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+
+import LaboranHeader from "../Molecules/LaboranHeader";
+import Toast from "../Molecules/Toast";
+
+import LaboranBottomNavigation, {
+  type LaboranRoute,
+} from "./LaboranBottomNavigation";
+
+import LaboranSidebar from "./LaboranSidebar";
+
+// ==================== CONSTANTS ====================
+
+const C = {
+  background: "#F3F6FC",
+  white: "#FFFFFF",
 };
 
-// Batas lebar layar
-const TABLET_MIN = 768; // iPad: sidebar ikon
-const LAPTOP_MIN = 1024; // laptop / iPad landscape: sidebar penuh
+const TABLET_MIN = 768;
+const LAPTOP_MIN = 1024;
 
-type LaboranScreenLayoutProps = {
+// ==================== TYPES ====================
+
+type Props = {
   title: string;
   description: string;
-  icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  icon?: React.ComponentProps<
+    typeof MaterialCommunityIcons
+  >["name"];
   activeRoute: LaboranRoute;
   toastMessage: string | null;
   children: React.ReactNode;
 };
 
-// Kerangka semua halaman laboran.
-// HP: header + isi + bottom nav. iPad / laptop: sidebar + header + isi.
+// ==================== MAIN LAYOUT ====================
+
 export default function LaboranScreenLayout({
   title,
   description,
@@ -43,85 +54,145 @@ export default function LaboranScreenLayout({
   activeRoute,
   toastMessage,
   children,
-}: LaboranScreenLayoutProps) {
+}: Props) {
   const { width } = useWindowDimensions();
+
   const wide = width >= TABLET_MIN;
+  const compactSidebar = width < LAPTOP_MIN;
+
+  const header = (
+    <LaboranHeader
+      title={title}
+      description={description}
+      icon={icon}
+    />
+  );
+
+  // ==================== TABLET / DESKTOP ====================
+
+  if (wide) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar barStyle="dark-content" />
+
+        <View style={styles.desktopRow}>
+          <LaboranSidebar
+            activeRoute={activeRoute}
+            compact={compactSidebar}
+          />
+
+          <View style={styles.desktopMain}>
+            {header}
+
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={
+                styles.desktopScrollContent
+              }
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.desktopContent}>
+                {children}
+              </View>
+            </ScrollView>
+
+            <Toast
+              message={toastMessage}
+              bottom={24}
+            />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ==================== MOBILE ====================
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.navy} />
+      <StatusBar barStyle="dark-content" />
 
-      {wide ? (
-        <View style={styles.row}>
-          <LaboranSidebar
+      <View style={styles.mobileScreen}>
+        <View style={styles.mobilePage}>
+          {header}
+
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={
+              styles.mobileScrollContent
+            }
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+
+          <Toast message={toastMessage} />
+
+          <LaboranBottomNavigation
             activeRoute={activeRoute}
-            compact={width < LAPTOP_MIN}
           />
-
-          <View style={styles.main}>
-            <LaboranHeader title={title} description={description} icon={icon} />
-
-            <ScrollView
-              style={styles.scroll}
-              contentContainerStyle={styles.wideScrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.wideContent}>{children}</View>
-            </ScrollView>
-
-            <Toast message={toastMessage} bottom={24} />
-          </View>
         </View>
-      ) : (
-        <View style={styles.screen}>
-          <View style={styles.page}>
-            <LaboranHeader title={title} description={description} icon={icon} />
-
-            <ScrollView
-              style={styles.scroll}
-              contentContainerStyle={styles.scrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {children}
-            </ScrollView>
-
-            <Toast message={toastMessage} />
-            <LaboranBottomNavigation activeRoute={activeRoute} />
-          </View>
-        </View>
-      )}
+      </View>
     </SafeAreaView>
   );
 }
 
+// ==================== STYLES ====================
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0,
+    backgroundColor: C.white,
   },
 
-  // ----- HP -----
-  screen: {
+  scroll: {
     flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    backgroundColor: COLORS.background,
   },
-  page: {
+
+  // MOBILE
+  mobileScreen: {
     flex: 1,
-    width: '100%',
+    width: "100%",
+    alignItems: "center",
+    backgroundColor: C.background,
+  },
+
+  mobilePage: {
+    flex: 1,
+    width: "100%",
     maxWidth: 560,
-    backgroundColor: COLORS.background,
+    backgroundColor: C.background,
   },
-  scroll: { flex: 1 },
-  scrollContent: { padding: 14, paddingBottom: 24 },
 
-  // ----- iPad / laptop -----
-  row: { flex: 1, flexDirection: 'row' },
-  main: { flex: 1, minWidth: 0, backgroundColor: COLORS.background },
-  wideScrollContent: { padding: 24, paddingBottom: 40 },
-  wideContent: { width: '100%', maxWidth: 1180, alignSelf: 'center' },
+  mobileScrollContent: {
+    paddingHorizontal: 14,
+    paddingTop: 17,
+    paddingBottom: 30,
+  },
+
+  // TABLET / DESKTOP
+  desktopRow: {
+    flex: 1,
+    flexDirection: "row",
+  },
+
+  desktopMain: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: C.background,
+  },
+
+  desktopScrollContent: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 45,
+  },
+
+  desktopContent: {
+    width: "100%",
+    maxWidth: 1180,
+    alignSelf: "center",
+  },
 });

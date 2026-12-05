@@ -1,45 +1,90 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-const COLORS = {
-  navy: '#223F91',
-  blue: '#3B82F6',
-  paleBlue: '#DCEBFF',
-  background: '#F5F7FB',
-  white: '#FFFFFF',
-  text: '#1E293B',
-  muted: '#64748B',
-  placeholder: '#94A3B8',
-  border: '#E2E8F0',
-  divider: '#EDF1F7',
-  green: '#059669',
-  paleGreen: '#D1FAE5',
-  red: '#DC2626',
-  paleRed: '#FEE2E2',
-};
+import React from "react";
 
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
+import {
+  Ionicons,
+  MaterialCommunityIcons,
+} from "@expo/vector-icons";
 
-type LaboranHeaderProps = {
+import { useRouter } from "expo-router";
+
+type HeaderProps = {
   title: string;
-  description: string;
-  icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  description?: string;
+  icon?: React.ComponentProps<
+    typeof MaterialCommunityIcons
+  >["name"];
 };
 
-// Header navy dengan sudut bawah membulat, sama seperti HeaderDaftarLab.
+const C = {
+  white: "#FFFFFF",
+  blue: "#2859D8",
+  heading: "#132445",
+  muted: "#74829A",
+  border: "#E3E9F5",
+  iconBackground: "#EAF0FF",
+};
+
 export default function LaboranHeader({
   title,
-  description,
-  icon = 'monitor',
-}: LaboranHeaderProps) {
+  icon = "view-dashboard-outline",
+}: HeaderProps) {
+  const router = useRouter();
+
+  const handleBack = () => {
+    router.replace("/Laboran/dashboard");
+  };
+
   return (
     <View style={styles.header}>
-      <MaterialCommunityIcons name={icon} size={24} color={COLORS.white} />
+      {/* TOMBOL KEMBALI */}
+      <Pressable
+        onPress={handleBack}
+        accessibilityRole="button"
+        accessibilityLabel="Kembali ke Dashboard Laboran"
+        style={({ pressed }) => [
+          styles.backButton,
+          pressed && styles.pressed,
+        ]}
+      >
+        <Ionicons
+          name="arrow-back"
+          size={20}
+          color={C.blue}
+        />
+      </Pressable>
 
-      <View style={styles.textWrap}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{description}</Text>
+      {/* JUDUL MENU */}
+      <View style={styles.textContent}>
+        <Text
+          style={styles.title}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+
+        <Text
+          style={styles.subtitle}
+          numberOfLines={1}
+        >
+          SILAKOM · Dashboard Laboran
+        </Text>
+      </View>
+
+      {/* IKON MENU */}
+      <View style={styles.iconBox}>
+        <MaterialCommunityIcons
+          name={icon}
+          size={21}
+          color={C.blue}
+        />
       </View>
     </View>
   );
@@ -47,25 +92,56 @@ export default function LaboranHeader({
 
 const styles = StyleSheet.create({
   header: {
-    minHeight: 82,
-    backgroundColor: COLORS.navy,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
+    width: "100%",
+    minHeight: 74,
+    backgroundColor: C.white,
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
+    paddingVertical: 13,
+    gap: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
   },
-  textWrap: { flex: 1 },
+
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: C.iconBackground,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  textContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+
   title: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '700',
+    color: C.heading,
+    fontSize: 15,
+    fontWeight: "800",
+    lineHeight: 21,
   },
+
   subtitle: {
-    color: '#DCE7FF',
+    color: C.muted,
     fontSize: 10,
     marginTop: 4,
+    lineHeight: 15,
+  },
+
+  iconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: C.iconBackground,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  pressed: {
+    opacity: 0.65,
   },
 });

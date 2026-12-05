@@ -1,54 +1,51 @@
-import React, { useEffect, useState } from 'react';
+
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
   StatusBar,
-  Platform,
-} from 'react-native';
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import {
+  Ionicons,
+  MaterialCommunityIcons,
+} from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import LabSelector from "../../components/Organisms/LabSelector";
+import ScheduleList from "../../components/Organisms/ScheduleList";
+import BottomNavigation from "../../components/Organisms/BottomNavigation";
+import { supabase } from "../../lib/supabase";
 
-import LabSelector from '../../components/Organisms/LabSelector';
-import ScheduleList from '../../components/Organisms/ScheduleList';
-import BottomNavigation from '../../components/Organisms/BottomNavigation';
-import { supabase } from '../../lib/supabase';
-
-// ==========================================
-// WARNA APLIKASI
-// ==========================================
-
-const COLORS = {
-  navy: '#223F91',
-  blue: '#3B82F6',
-  paleBlue: '#DCEBFF',
-  background: '#F5F7FB',
-  white: '#FFFFFF',
-  muted: '#64748B',
-  gray: '#64748B',
-  border: '#E2E8F0',
-  greenBg: '#D1FAE5',
-  greenText: '#059669',
-  yellowBg: '#FEF3C7',
-  yellowText: '#D97706',
-  redBg: '#FEE2E2',
-  redText: '#DC2626',
+const C = {
+  navy: "#173B91",
+  blue: "#2859D8",
+  cyan: "#17A6A4",
+  amber: "#D48918",
+  background: "#F0F4FC",
+  white: "#FFFFFF",
+  heading: "#132445",
+  body: "#43536A",
+  muted: "#74829A",
+  border: "#E2E9F5",
 };
 
-
-// ==========================================
-// TIPE DATA TYPESCRIPT
-// ==========================================
-
-type LabId = string;
-
-type LabIcon = 'monitor' | 'lan' | 'access-point';
-
-type LabStatus = 'Berlangsung' | 'Terjadwal';
+type LabIcon = "monitor" | "lan" | "access-point";
+type LabStatus = "Berlangsung" | "Terjadwal";
 
 type Laboratory = {
   id: string;
@@ -71,898 +68,1079 @@ type LabSchedule = {
   status: LabStatus;
 };
 
-// ==========================================
-// DATA LABORATORIUM
-// ==========================================
-
-const initialLaboratories: Laboratory[] = [
-  {
-    id: 'LAB-001',
-    name: 'Lab Pemrograman',
-    location: 'Gedung Informatika',
-    room: 'Ruang Lab 1',
-    capacity: 30,
-    icon: 'monitor',
-    description:
-      'Laboratorium untuk praktikum pemrograman dan pengembangan aplikasi.',
-  },
-  {
-    id: 'LAB-002',
-    name: 'Lab Jaringan',
-    location: 'Gedung Informatika',
-    room: 'Ruang Lab 2',
-    capacity: 25,
-    icon: 'lan',
-    description: 'Laboratorium untuk praktikum jaringan komputer.',
-  },
-  {
-    id: 'LAB-003',
-    name: 'Lab Fiber Optik',
-    location: 'Gedung Informatika',
-    room: 'Ruang Lab 3',
-    capacity: 20,
-    icon: 'access-point',
-    description: 'Laboratorium untuk praktikum jaringan fiber optik.',
-  },
+const DAYS = [
+  "Semua",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
 ];
 
-// ==========================================
-// KOMPONEN UTAMA
-// ==========================================
+const MONTHS = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+const ROUTES: Record<string, string> = {
+  Dashboard: "/Guru/dashboard",
+  JadwalLab: "/Guru/jadwal-lab",
+  DaftarLab: "/Guru/daftar-lab",
+  BuatPeminjaman: "/Guru/peminjaman",
+};
+
+type StatCardProps = {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  value: number;
+  label: string;
+  background: string;
+  iconBackground: string;
+  foreground: string;
+};
+
+function StatCard({
+  icon,
+  value,
+  label,
+  background,
+  iconBackground,
+  foreground,
+}: StatCardProps) {
+  return (
+    <View
+      style={[
+        styles.statCard,
+        { backgroundColor: background },
+      ]}
+    >
+      <View
+        style={[
+          styles.statIcon,
+          { backgroundColor: iconBackground },
+        ]}
+      >
+        <Ionicons
+          name={icon}
+          size={21}
+          color={foreground}
+        />
+      </View>
+
+      <Text style={styles.statNumber}>
+        {value}
+      </Text>
+
+      <Text style={styles.statLabel}>
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 export default function JadwalLabScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const wide = width >= 700;
 
-  
-const [laboratories, setLaboratories] = useState<Laboratory[]>(initialLaboratories);
+  const [laboratories, setLaboratories] = useState<
+    Laboratory[]
+  >([]);
 
-const [selectedLab, setSelectedLab] = useState<Laboratory>(initialLaboratories[0]);
+  const [selectedLab, setSelectedLab] =
+    useState<Laboratory | null>(null);
 
-const [labSchedules, setLabSchedules] = useState<Record<string, LabSchedule[]>>({});
+  const [labSchedules, setLabSchedules] = useState<
+    Record<string, LabSchedule[]>
+  >({});
 
-const [selectedDay, setSelectedDay] = useState<string>('Semua');
+  const [selectedDay, setSelectedDay] =
+    useState("Semua");
 
-// AMBIL DATA LABORATORIUM
-useEffect(() => {
-  const fetchLaboratories = async () => {
-    const { data, error } = await supabase
-      .from('laboratorium')
-      .select('id_lab, nama_lab, ruangan, kapasitas, icon, deskripsi')
-      .order('id_lab', { ascending: true });
+  const [loadingLabs, setLoadingLabs] =
+    useState(true);
 
-    if (error) {
-      console.error('Gagal mengambil data laboratorium:', error.message);
-      return;
-    }
+  const [loadingSchedules, setLoadingSchedules] =
+    useState(false);
 
-    if (data && data.length > 0) {
-      const mappedLabs: Laboratory[] = data.map((item) => ({
-        id: String(item.id_lab),
-        name: item.nama_lab,
-        location: '',
-        room: item.ruangan,
-        capacity: item.kapasitas,
-        icon: ['monitor', 'lan', 'access-point'].includes(item.icon)
-          ? (item.icon as LabIcon)
-          : 'monitor',
-        description: item.deskripsi ?? '',
-      }));
+  const [refreshing, setRefreshing] =
+    useState(false);
 
-      setLaboratories(mappedLabs);
-      setSelectedLab(mappedLabs[0]);
-    }
-  };
+  const [errorMessage, setErrorMessage] =
+    useState("");
 
-  fetchLaboratories();
-}, []);
+  const opacity = useRef(
+    new Animated.Value(0)
+  ).current;
 
-// AMBIL DATA JADWAL BERDASARKAN LAB YANG DIPILIH
-useEffect(() => {
-  const labId = Number(selectedLab?.id);
+  const translateY = useRef(
+    new Animated.Value(18)
+  ).current;
 
-  // Jangan query jika ID masih berupa data dummy
-  if (!Number.isFinite(labId)) return;
+  // Menghindari hasil request lama mengganti
+  // jadwal laboratorium yang baru dipilih.
+  const scheduleRequestId = useRef(0);
 
-  const fetchSchedules = async () => {
-    const { data, error } = await supabase
-      .from('jadwal_lab')
-      .select(`
-        id_jadwal,
-        id_lab,
-        hari,
-        tanggal,
-        jam_mulai,
-        jam_selesai,
-        mata_pelajaran,
-        nama_guru,
-        kelas,
-        status
-      `)
-      .eq('id_lab', labId)
-      .order('tanggal', { ascending: true })
-      .order('jam_mulai', { ascending: true });
+  useEffect(() => {
+    const animation = Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 480,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 480,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
 
-    if (error) {
-      console.error('Gagal mengambil jadwal:', error.message);
-      return;
-    }
+    animation.start();
+    return () => animation.stop();
+  }, [opacity, translateY]);
 
-    const months = [
-      'Januari', 'Februari', 'Maret', 'April',
-      'Mei', 'Juni', 'Juli', 'Agustus',
-      'September', 'Oktober', 'November', 'Desember',
-    ];
+  const fetchLaboratories = useCallback(async () => {
+    setLoadingLabs(true);
 
-    const mappedSchedules: LabSchedule[] = (data ?? []).map((item) => {
-      const [year, month, day] = item.tanggal.split('-');
+    try {
+      const { data, error } = await supabase
+        .from("laboratorium")
+        .select(
+          "id_lab, nama_lab, ruangan, kapasitas, icon, deskripsi"
+        )
+        .order("id_lab", { ascending: true });
 
-      return {
-        id: String(item.id_jadwal),
-        day: item.hari,
-        date: `${Number(day)} ${months[Number(month) - 1]} ${year}`,
-        time: `${item.jam_mulai.slice(0, 5).replace(':', '.')} - ${item.jam_selesai.slice(0, 5).replace(':', '.')}`,
-        subject: item.mata_pelajaran,
-        teacher: item.nama_guru,
-        className: item.kelas,
-        status: item.status as LabStatus,
-      };
-    });
+      if (error) throw error;
 
-    setLabSchedules((prev) => ({
-      ...prev,
-      [selectedLab.id]: mappedSchedules,
-    }));
-  };
-
-  fetchSchedules();
-}, [selectedLab.id]);
-
-const days = [
-  'Semua',
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-];
-
-const currentSchedules = labSchedules[selectedLab.id] ?? [];
-
-const filteredSchedules =
-  selectedDay === 'Semua'
-    ? currentSchedules
-    : currentSchedules.filter(
-        (schedule) => schedule.day === selectedDay
+      const mapped: Laboratory[] = (data ?? []).map(
+        (item) => ({
+          id: String(item.id_lab),
+          name: item.nama_lab,
+          location: "",
+          room: item.ruangan,
+          capacity: item.kapasitas,
+          icon: (
+            ["monitor", "lan", "access-point"].includes(
+              item.icon
+            )
+              ? item.icon
+              : "monitor"
+          ) as LabIcon,
+          description: item.deskripsi ?? "",
+        })
       );
 
-const ongoingCount = filteredSchedules.filter(
-  (schedule) => schedule.status === 'Berlangsung'
-).length;
+      setLaboratories(mapped);
 
+      setSelectedLab((previous) => {
+        if (!mapped.length) return null;
 
-  const navigateTo = (path: string) => {
+        return (
+          mapped.find(
+            (lab) => lab.id === previous?.id
+          ) ?? mapped[0]
+        );
+      });
+
+      setErrorMessage("");
+    } catch (error) {
+      console.error(
+        "Gagal mengambil laboratorium:",
+        error
+      );
+
+      setErrorMessage(
+        "Data laboratorium gagal dimuat. Tarik ke bawah untuk mencoba lagi."
+      );
+    } finally {
+      setLoadingLabs(false);
+    }
+  }, []);
+
+  const fetchSchedules = useCallback(
+    async (lab: Laboratory) => {
+      const requestId = ++scheduleRequestId.current;
+      setLoadingSchedules(true);
+
+      try {
+        const labId = Number(lab.id);
+
+        if (!Number.isFinite(labId)) {
+          throw new Error(
+            "ID laboratorium tidak valid."
+          );
+        }
+
+        const { data, error } = await supabase
+          .from("jadwal_lab")
+          .select(`
+            id_jadwal,
+            id_lab,
+            hari,
+            tanggal,
+            jam_mulai,
+            jam_selesai,
+            mata_pelajaran,
+            nama_guru,
+            kelas,
+            status
+          `)
+          .eq("id_lab", labId)
+          .order("tanggal", {
+            ascending: true,
+          })
+          .order("jam_mulai", {
+            ascending: true,
+          });
+
+        if (requestId !== scheduleRequestId.current) {
+          return;
+        }
+
+        if (error) throw error;
+
+        const mapped: LabSchedule[] = (
+          data ?? []
+        ).map((item) => {
+          const [year, month, day] =
+            String(item.tanggal).split("-");
+
+          const date =
+            `${Number(day)} ` +
+            `${MONTHS[Number(month) - 1]} ` +
+            `${year}`;
+
+          const formatTime = (time: string) =>
+            String(time)
+              .slice(0, 5)
+              .replace(":", ".");
+
+          return {
+            id: String(item.id_jadwal),
+            day: item.hari,
+            date,
+            time:
+              `${formatTime(item.jam_mulai)} - ` +
+              `${formatTime(item.jam_selesai)}`,
+            subject: item.mata_pelajaran,
+            teacher: item.nama_guru,
+            className: item.kelas,
+            status: item.status as LabStatus,
+          };
+        });
+
+        setLabSchedules((previous) => ({
+          ...previous,
+          [lab.id]: mapped,
+        }));
+
+        setErrorMessage("");
+      } catch (error) {
+        if (requestId !== scheduleRequestId.current) {
+          return;
+        }
+
+        console.error(
+          "Gagal mengambil jadwal:",
+          error
+        );
+
+        setErrorMessage(
+          "Jadwal laboratorium gagal dimuat. Coba tarik ke bawah untuk memperbarui."
+        );
+      } finally {
+        if (requestId === scheduleRequestId.current) {
+          setLoadingSchedules(false);
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    fetchLaboratories();
+  }, [fetchLaboratories]);
+
+  useEffect(() => {
+    if (!selectedLab) {
+      scheduleRequestId.current += 1;
+      setLoadingSchedules(false);
+      return;
+    }
+
+    fetchSchedules(selectedLab);
+  }, [selectedLab, fetchSchedules]);
+
+  const refresh = async () => {
+    if (refreshing) return;
+
+    setRefreshing(true);
+
+    try {
+      // Jadwal akan ikut dimuat ulang ketika lab
+      // dipilih atau setelah daftar lab diperbarui.
+      await fetchLaboratories();
+
+      if (selectedLab) {
+        await fetchSchedules(selectedLab);
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const currentSchedules = selectedLab
+    ? labSchedules[selectedLab.id] ?? []
+    : [];
+
+  const filteredSchedules =
+    selectedDay === "Semua"
+      ? currentSchedules
+      : currentSchedules.filter(
+          (schedule) =>
+            schedule.day === selectedDay
+        );
+
+  const ongoingCount = filteredSchedules.filter(
+    (schedule) =>
+      schedule.status === "Berlangsung"
+  ).length;
+
+  const navigateTo = (route: string) => {
+    const path = ROUTES[route];
+    if (!path) return;
+
+    if (route === "JadwalLab") return;
+
     router.push(path as never);
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar
-
-        barStyle="light-content"
+        barStyle="dark-content"
       />
 
-      {/* HEADER */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.backButton}
-          accessibilityLabel="Kembali"
-        >
-          <Ionicons
-            name="arrow-back"
-            size={23}
-            color={COLORS.white}
-          />
-        </Pressable>
-
-        <View style={styles.headerTextContainer}>
-          <Text style={styles.headerTitle}>
-            Jadwal Laboratorium
-          </Text>
-
-          <Text style={styles.headerSubtitle}>
-            Sistem Peminjaman Laboratorium
-          </Text>
-        </View>
-
-        <View style={styles.headerIcon}>
-          <Ionicons
-            name="calendar-outline"
-            size={25}
-            color={COLORS.white}
-          />
-        </View>
-      </View>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={[
+          styles.page,
+          wide && styles.pageWide,
+        ]}
       >
-        {/* RINGKASAN */}
-        <View style={styles.welcomeCard}>
-          <View style={styles.welcomeTextContainer}>
-            <Text style={styles.welcomeTitle}>
-              Jadwal Praktikum
+        {/* HEADER */}
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Kembali"
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name="arrow-back"
+              size={21}
+              color={C.blue}
+            />
+          </Pressable>
+
+          <View style={styles.headerContent}>
+            <Text style={styles.headerTitle}>
+              Jadwal Laboratorium
             </Text>
 
-            <Text style={styles.welcomeDescription}>
-              Pantau jadwal penggunaan laboratorium dengan mudah.
+            <Text style={styles.headerSubtitle}>
+              SILAKOM · Dashboard Guru
             </Text>
           </View>
 
-          <View style={styles.welcomeIcon}>
+          <View style={styles.headerIcon}>
             <Ionicons
-              name="school-outline"
-              size={32}
-              color={COLORS.navy}
+              name="calendar-outline"
+              size={22}
+              color={C.blue}
             />
           </View>
         </View>
 
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <View style={styles.statIconBlue}>
-              <Ionicons
-                name="business-outline"
-                size={22}
-                color={COLORS.navy}
-              />
-            </View>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={C.blue}
+              colors={[C.blue]}
+            />
+          }
+        >
+          <Animated.View
+            style={{
+              opacity,
+              transform: [{ translateY }],
+            }}
+          >
+            {/* FEATURED HERO */}
+            <View style={styles.hero}>
+              <View style={styles.heroCircleOne} />
+              <View style={styles.heroCircleTwo} />
 
-            <Text style={styles.statNumber}>
-              {laboratories.length}
-            </Text>
+              <View style={styles.heroTop}>
+                <View style={styles.heroIcon}>
+                  <MaterialCommunityIcons
+                    name="calendar-month"
+                    size={26}
+                    color={C.white}
+                  />
+                </View>
 
-            <Text style={styles.statLabel}>
-              Laboratorium
-            </Text>
-          </View>
+                <Ionicons
+                  name="sparkles-outline"
+                  size={23}
+                  color="#A9DFF5"
+                />
+              </View>
 
-          <View style={styles.statCard}>
-            <View style={styles.statIconGreen}>
-              <Ionicons
-                name="calendar-outline"
-                size={22}
-                color={COLORS.greenText}
-              />
-            </View>
-
-            <Text style={styles.statNumber}>
-              {currentSchedules.length}
-            </Text>
-
-            <Text style={styles.statLabel}>
-              Total Jadwal
-            </Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <View style={styles.statIconYellow}>
-              <Ionicons
-                name="time-outline"
-                size={22}
-                color={COLORS.yellowText}
-              />
-            </View>
-
-            <Text style={styles.statNumber}>
-              {ongoingCount}
-            </Text>
-
-            <Text style={styles.statLabel}>
-              Berlangsung
-            </Text>
-          </View>
-        </View>
-
-        {/* PILIH LABORATORIUM */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Pilih Laboratorium
-          </Text>
-
-          <Text style={styles.sectionDescription}>
-            Pilih laboratorium untuk melihat jadwal praktikum.
-          </Text>
-
-<LabSelector
-  laboratories={laboratories}
-  selectedLabId={selectedLab.id}
-  onSelectLab={(lab) => {
-    setSelectedLab(lab);
-  }}
-/>
-        </View>
-
-        
-        {/* DAFTAR JADWAL */}
-        <View style={styles.section}>
-          <View style={styles.scheduleSectionHeader}>
-            <View style={styles.scheduleTitleContainer}>
-              <Text style={styles.sectionTitle}>
-                Jadwal Penggunaan
+              <Text style={styles.heroTitle}>
+                Semua jadwal,
+                {"\n"}
+                satu tempat.
               </Text>
+
+              <Text style={styles.heroDescription}>
+                Temukan jadwal penggunaan laboratorium
+                berdasarkan ruangan dan hari praktikum.
+              </Text>
+
+              <View style={styles.heroAccent}>
+                <View style={styles.heroAccentBlue} />
+                <View style={styles.heroAccentCyan} />
+              </View>
+            </View>
+
+            {/* STATS */}
+            <View style={styles.statsRow}>
+              <StatCard
+                icon="business-outline"
+                value={laboratories.length}
+                label="Laboratorium"
+                background="#E7EEFF"
+                iconBackground="#CFDDFF"
+                foreground="#2859D8"
+              />
+
+              <StatCard
+                icon="calendar-outline"
+                value={currentSchedules.length}
+                label="Total Jadwal"
+                background="#E1F7F3"
+                iconBackground="#C2EEE7"
+                foreground="#0F9488"
+              />
+
+              <StatCard
+                icon="time-outline"
+                value={ongoingCount}
+                label="Berlangsung"
+                background="#FFF3DF"
+                iconBackground="#FFE6BA"
+                foreground="#B97710"
+              />
+            </View>
+
+            {!!errorMessage && (
+              <View style={styles.errorCard}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={20}
+                  color="#B91C1C"
+                />
+
+                <Text style={styles.errorText}>
+                  {errorMessage}
+                </Text>
+              </View>
+            )}
+
+            {/* PILIH LAB */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeading}>
+                <View style={styles.sectionAccent} />
+                <Text style={styles.sectionTitle}>
+                  Pilih Laboratorium
+                </Text>
+              </View>
 
               <Text style={styles.sectionDescription}>
-                {selectedLab.name} · {selectedLab.room}
+                Tentukan laboratorium untuk melihat
+                jadwal penggunaannya.
               </Text>
-            </View>
 
-            <View style={styles.scheduleCountBadge}>
-              <Text style={styles.scheduleCountText}>
-                {filteredSchedules.length} jadwal
-              </Text>
-            </View>
-          </View>
-
-          {/* FILTER HARI */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.dayFilterContainer}
-          >
-            {days.map((day) => {
-              const isActive = selectedDay === day;
-
-              return (
-                <Pressable
-                  key={day}
-                  onPress={() => setSelectedDay(day)}
-                  style={[
-                    styles.dayFilterButton,
-                    isActive && styles.activeDayFilterButton,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.dayFilterText,
-                      isActive && styles.activeDayFilterText,
-                    ]}
-                  >
-                    {day}
+              {loadingLabs ? (
+                <View style={styles.loadingCard}>
+                  <ActivityIndicator
+                    color={C.blue}
+                  />
+                  <Text style={styles.loadingText}>
+                    Memuat laboratorium...
                   </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                </View>
+              ) : selectedLab ? (
+                <LabSelector
+                  laboratories={laboratories}
+                  selectedLabId={selectedLab.id}
+                  onSelectLab={(lab) => {
+                    setSelectedLab(lab);
+                    setSelectedDay("Semua");
+                  }}
+                />
+              ) : (
+                <View style={styles.emptyCard}>
+                  <Ionicons
+                    name="business-outline"
+                    size={27}
+                    color={C.blue}
+                  />
 
-          {/* KARTU JADWAL */}
-          <ScheduleList
-            schedules={filteredSchedules}
-            selectedDay={selectedDay}
-          />
-        </View>
+                  <Text style={styles.emptyTitle}>
+                    Belum ada laboratorium
+                  </Text>
 
-        {/* INFORMASI */}
-        <View style={styles.infoCard}>
-          <Ionicons
-            name="information-circle-outline"
-            size={24}
-            color={COLORS.navy}
-          />
+                  <Text style={styles.emptyDescription}>
+                    Laboratorium yang tersedia akan
+                    ditampilkan di sini.
+                  </Text>
+                </View>
+              )}
+            </View>
 
-          <View style={styles.infoContent}>
-            <Text style={styles.infoTitle}>
-              Informasi Jadwal
-            </Text>
+            {/* JADWAL */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeading}>
+                <View
+                  style={[
+                    styles.sectionAccent,
+                    { backgroundColor: C.cyan },
+                  ]}
+                />
+                <Text style={styles.sectionTitle}>
+                  Jadwal Penggunaan
+                </Text>
+              </View>
 
-            <Text style={styles.infoDescription}>
-              Jadwal ditampilkan berdasarkan laboratorium dan
-              hari yang dipilih. Hubungi laboran jika terdapat
-              perubahan jadwal praktikum.
-            </Text>
-          </View>
-        </View>
-    </ScrollView>
+              <Text style={styles.sectionDescription}>
+                {selectedLab
+                  ? `${selectedLab.name} · ${selectedLab.room}`
+                  : "Pilih laboratorium terlebih dahulu."}
+              </Text>
 
+              <View style={styles.scheduleInfoRow}>
+                <View style={styles.scheduleCount}>
+                  <Ionicons
+                    name="calendar-outline"
+                    size={16}
+                    color={C.blue}
+                  />
 
-{/* BOTTOM NAVIGATION */}
-<BottomNavigation
-  activeRoute="JadwalLab"
-  onNavigate={(route) => {
-    const routes: Record<string, string> = {
-      Dashboard: '/Guru/dashboard',
-      JadwalLab: '/Guru/jadwal-lab',
-      DaftarLab: '/Guru/daftar-lab',
-      BuatPeminjaman: '/Guru/peminjaman',
-    };
+                  <Text style={styles.scheduleCountText}>
+                    {filteredSchedules.length} jadwal
+                  </Text>
+                </View>
 
-    const path = routes[route];
+                <Text style={styles.filterHint}>
+                  Filter berdasarkan hari
+                </Text>
+              </View>
 
-    if (path) {
-      router.push(path as never);
-    }
-  }}
-/>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.dayFilters}
+              >
+                {DAYS.map((day) => {
+                  const active = selectedDay === day;
+
+                  return (
+                    <Pressable
+                      key={day}
+                      onPress={() => setSelectedDay(day)}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: active,
+                      }}
+                      style={({ pressed }) => [
+                        styles.dayButton,
+                        active && styles.dayButtonActive,
+                        pressed && styles.dayPressed,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayText,
+                          active && styles.dayTextActive,
+                        ]}
+                      >
+                        {day}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              {loadingSchedules ? (
+                <View style={styles.loadingCard}>
+                  <ActivityIndicator
+                    color={C.blue}
+                  />
+
+                  <Text style={styles.loadingText}>
+                    Memuat jadwal laboratorium...
+                  </Text>
+                </View>
+              ) : selectedLab ? (
+                <ScheduleList
+                  schedules={filteredSchedules}
+                  selectedDay={selectedDay}
+                />
+              ) : (
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>
+                    Jadwal belum tersedia
+                  </Text>
+
+                  <Text style={styles.emptyDescription}>
+                    Pilih laboratorium untuk menampilkan
+                    jadwal praktikum.
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* INFORMASI */}
+            <View style={styles.infoCard}>
+              <View style={styles.infoIcon}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={23}
+                  color={C.blue}
+                />
+              </View>
+
+              <View style={styles.infoContent}>
+                <Text style={styles.infoTitle}>
+                  Informasi Jadwal
+                </Text>
+
+                <Text style={styles.infoDescription}>
+                  Jadwal ditampilkan berdasarkan
+                  laboratorium dan hari yang dipilih.
+                  Hubungi laboran jika terdapat perubahan
+                  jadwal praktikum.
+                </Text>
+              </View>
+            </View>
+          </Animated.View>
+        </ScrollView>
+
+        <BottomNavigation
+          activeRoute="JadwalLab"
+          onNavigate={navigateTo}
+        />
+      </View>
     </SafeAreaView>
   );
 }
 
-// ==========================================
-// STYLESHEET
-// ==========================================
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.navy,
+    backgroundColor: C.background,
     paddingTop:
-      Platform.OS === 'android'
+      Platform.OS === "android"
         ? StatusBar.currentHeight ?? 0
         : 0,
   },
 
-  scrollView: {
+  page: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    backgroundColor: C.background,
   },
 
-  scrollContent: {
-    padding: 18,
-    paddingBottom: 28,
+  pageWide: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: C.border,
   },
 
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.navy,
+    backgroundColor: C.white,
     paddingHorizontal: 18,
-    paddingVertical: 18,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingVertical: 17,
+    flexDirection: "row",
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+    gap: 11,
   },
 
   backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    marginRight: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "#E9EFFF",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
-  headerTextContainer: {
+  headerContent: {
     flex: 1,
+    minWidth: 0,
   },
 
   headerTitle: {
-    color: COLORS.white,
-    fontSize: 19,
-    fontWeight: '700',
+    color: C.heading,
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.4,
   },
 
   headerSubtitle: {
-    color: '#DCE6FF',
+    color: C.muted,
     fontSize: 11,
-    marginTop: 4,
+    marginTop: 5,
   },
 
   headerIcon: {
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderRadius: 12,
-    marginLeft: 8,
+    width: 41,
+    height: 41,
+    borderRadius: 13,
+    backgroundColor: "#F0F4FF",
+    justifyContent: "center",
+    alignItems: "center",
   },
 
-  welcomeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.white,
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  welcomeTextContainer: {
+  scroll: {
     flex: 1,
-    paddingRight: 10,
   },
 
-  welcomeTitle: {
-    color: COLORS.navy,
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 8,
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 20,
+    paddingBottom: 34,
   },
 
-  welcomeDescription: {
-    color: COLORS.muted,
-    fontSize: 12,
-    lineHeight: 19,
+  // HERO
+  hero: {
+    backgroundColor: C.navy,
+    borderRadius: 25,
+    padding: 22,
+    overflow: "hidden",
+    position: "relative",
   },
 
-  welcomeIcon: {
-    width: 58,
-    height: 58,
-    backgroundColor: COLORS.paleBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
+  heroCircleOne: {
+    position: "absolute",
+    width: 185,
+    height: 185,
+    borderRadius: 100,
+    right: -80,
+    top: -75,
+    backgroundColor: "rgba(80,155,255,0.22)",
   },
 
-  statsContainer: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 28,
+  heroCircleTwo: {
+    position: "absolute",
+    width: 125,
+    height: 125,
+    borderRadius: 65,
+    bottom: -65,
+    left: -50,
+    backgroundColor: "rgba(55,201,208,0.15)",
+  },
+
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+
+  heroIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  heroTitle: {
+    color: C.white,
+    fontSize: 27,
+    fontWeight: "900",
+    letterSpacing: -0.8,
+    lineHeight: 34,
+  },
+
+  heroDescription: {
+    color: "#CFDFFF",
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 10,
+    maxWidth: 300,
+  },
+
+  heroAccent: {
+    flexDirection: "row",
+    width: 74,
+    height: 4,
+    borderRadius: 5,
+    overflow: "hidden",
+    marginTop: 22,
+  },
+
+  heroAccentBlue: {
+    flex: 2,
+    backgroundColor: "#79A8FF",
+  },
+
+  heroAccentCyan: {
+    flex: 1,
+    backgroundColor: "#40D3DA",
+  },
+
+  // STAT CARDS
+  statsRow: {
+    flexDirection: "row",
+    gap: 9,
+    marginTop: 17,
   },
 
   statCard: {
     flex: 1,
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderRadius: 15,
+    minWidth: 0,
+    minHeight: 135,
+    borderRadius: 18,
+    paddingHorizontal: 12,
     paddingVertical: 14,
-    paddingHorizontal: 5,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
 
-  statIconBlue: {
+  statIcon: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.paleBlue,
-    marginBottom: 9,
-  },
-
-  statIconGreen: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.greenBg,
-    marginBottom: 9,
-  },
-
-  statIconYellow: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.yellowBg,
-    marginBottom: 9,
-  },
-
-  statNumber: {
-    color: COLORS.navy,
-    fontSize: 21,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-
-  statLabel: {
-    color: COLORS.muted,
-    fontSize: 10,
-    textAlign: 'center',
-  },
-
-  section: {
-    marginBottom: 27,
-  },
-
-  sectionTitle: {
-    color: COLORS.navy,
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 7,
-  },
-
-  sectionDescription: {
-    color: COLORS.muted,
-    fontSize: 12,
-    lineHeight: 19,
-    marginBottom: 15,
-  },
-
-  labCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-  },
-
-  selectedLabCard: {
-    backgroundColor: COLORS.navy,
-    borderColor: COLORS.navy,
-  },
-
-  labIconContainer: {
-    width: 49,
-    height: 49,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.paleBlue,
-    borderRadius: 14,
-    marginRight: 12,
-  },
-
-  selectedLabIconContainer: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-
-  labCardContent: {
-    flex: 1,
-    marginRight: 8,
-  },
-
-  labName: {
-    color: '#1E293B',
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 5,
-  },
-
-  selectedLabText: {
-    color: COLORS.white,
-  },
-
-  labDescription: {
-    color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 17,
-    marginBottom: 8,
-  },
-
-  selectedLabDescription: {
-    color: '#DCE6FF',
-  },
-
-  labInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-
-  labCapacity: {
-    color: COLORS.muted,
-    fontSize: 11,
-  },
-
-  scheduleSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-
-  scheduleTitleContainer: {
-    flex: 1,
-  },
-
-  scheduleCountBadge: {
-    backgroundColor: COLORS.paleBlue,
-    borderRadius: 20,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    marginLeft: 8,
-  },
-
-  scheduleCountText: {
-    color: COLORS.navy,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-
-  dayFilterContainer: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: 16,
-  },
-
-  dayFilterButton: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 22,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  activeDayFilterButton: {
-    backgroundColor: COLORS.navy,
-    borderColor: COLORS.navy,
-  },
-
-  dayFilterText: {
-    color: COLORS.muted,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  activeDayFilterText: {
-    color: COLORS.white,
-  },
-
-  scheduleCard: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 15,
-    marginBottom: 13,
-  },
-
-  scheduleTimeContainer: {
-    width: 82,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingRight: 9,
-  },
-
-  scheduleTime: {
-    color: COLORS.navy,
-    fontSize: 11,
-    fontWeight: '700',
-    textAlign: 'center',
-    lineHeight: 17,
-    marginTop: 8,
-  },
-
-  scheduleDivider: {
-    width: 1,
-    backgroundColor: COLORS.border,
-    marginRight: 13,
-  },
-
-  scheduleContent: {
-    flex: 1,
-  },
-
-  scheduleHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 9,
-  },
-
-  scheduleSubject: {
-    flex: 1,
-    color: '#1E293B',
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 19,
-  },
-
-  statusBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-
-  ongoingBadge: {
-    backgroundColor: COLORS.greenBg,
-  },
-
-  scheduledBadge: {
-    backgroundColor: COLORS.paleBlue,
-  },
-
-  statusText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-
-  ongoingText: {
-    color: COLORS.greenText,
-  },
-
-  scheduledText: {
-    color: COLORS.navy,
-  },
-
-  scheduleClass: {
-    color: COLORS.navy,
-    fontSize: 12,
-    fontWeight: '600',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 11,
   },
 
-  scheduleDetailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginBottom: 8,
+  statNumber: {
+    color: C.heading,
+    fontSize: 25,
+    fontWeight: "900",
+    fontVariant: ["tabular-nums"],
   },
 
-  scheduleDetailText: {
-    flex: 1,
-    color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 17,
-  },
-
-  ongoingIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.greenBg,
-    borderRadius: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    marginTop: 5,
-    gap: 7,
-  },
-
-  ongoingDot: {
-    width: 7,
-    height: 7,
-    backgroundColor: COLORS.greenText,
-    borderRadius: 4,
-  },
-
-  ongoingIndicatorText: {
-    color: COLORS.greenText,
+  statLabel: {
     fontSize: 10,
-    fontWeight: '600',
+    lineHeight: 14,
+    fontWeight: "600",
+    color: C.body,
+    marginTop: 5,
   },
 
-  emptyState: {
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 28,
+  // SECTIONS
+  section: {
+    marginTop: 31,
   },
 
-  emptyIconContainer: {
-    width: 68,
-    height: 68,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.paleBlue,
-    borderRadius: 22,
-    marginBottom: 14,
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
 
-  emptyStateTitle: {
-    color: COLORS.navy,
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 8,
+  sectionAccent: {
+    width: 4,
+    height: 21,
+    backgroundColor: C.blue,
+    borderRadius: 3,
   },
 
-  emptyStateDescription: {
-    color: COLORS.muted,
+  sectionTitle: {
+    color: C.heading,
+    fontSize: 18,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+
+  sectionDescription: {
+    color: C.muted,
     fontSize: 12,
     lineHeight: 19,
-    textAlign: 'center',
+    marginTop: 7,
+    marginBottom: 17,
   },
 
+  scheduleInfoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 9,
+    marginBottom: 15,
+  },
+
+  scheduleCount: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "#E7EEFF",
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+
+  scheduleCountText: {
+    color: C.navy,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  filterHint: {
+    color: C.muted,
+    fontSize: 11,
+  },
+
+  dayFilters: {
+    gap: 9,
+    paddingBottom: 18,
+    paddingRight: 3,
+  },
+
+  dayButton: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 17,
+    borderRadius: 12,
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+
+  dayButtonActive: {
+    backgroundColor: C.blue,
+    borderColor: C.blue,
+  },
+
+  dayPressed: {
+    opacity: 0.77,
+    transform: [{ scale: 0.97 }],
+  },
+
+  dayText: {
+    color: C.body,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  dayTextActive: {
+    color: C.white,
+    fontWeight: "800",
+  },
+
+  // STATES
+  loadingCard: {
+    minHeight: 140,
+    backgroundColor: C.white,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+
+  loadingText: {
+    color: C.muted,
+    fontSize: 12,
+  },
+
+  emptyCard: {
+    backgroundColor: C.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 23,
+    alignItems: "center",
+    gap: 8,
+  },
+
+  emptyTitle: {
+    color: C.heading,
+    fontSize: 14,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+
+  emptyDescription: {
+    color: C.muted,
+    fontSize: 12,
+    lineHeight: 19,
+    textAlign: "center",
+  },
+
+  errorCard: {
+    marginTop: 17,
+    borderRadius: 14,
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    padding: 13,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+
+  errorText: {
+    flex: 1,
+    color: "#B91C1C",
+    fontSize: 12,
+    lineHeight: 19,
+  },
+
+  // INFORMASI
   infoCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: COLORS.paleBlue,
-    borderRadius: 15,
-    padding: 15,
-    gap: 11,
-    marginBottom: 18,
+    backgroundColor: "#E7EEFF",
+    borderRadius: 19,
+    padding: 16,
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 30,
+  },
+
+  infoIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: "#D2DFFF",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   infoContent: {
@@ -970,47 +1148,19 @@ const styles = StyleSheet.create({
   },
 
   infoTitle: {
-    color: COLORS.navy,
+    color: C.navy,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "800",
     marginBottom: 6,
   },
 
   infoDescription: {
-    color: '#475569',
+    color: C.body,
     fontSize: 11,
     lineHeight: 18,
   },
 
-  bottomNavigation: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    backgroundColor: COLORS.white,
-    paddingTop: 11,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 11,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-  },
-
-  navLabel: {
-    color: COLORS.gray,
-    fontSize: 10,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-
-  activeNavLabel: {
-    color: COLORS.navy,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
+  pressed: {
+    opacity: 0.7,
   },
 });

@@ -1,51 +1,76 @@
-import React from 'react';
+
+import React from "react";
 import {
   View,
   Text,
   StyleSheet,
-  ViewStyle,
-} from 'react-native';
+  type ViewStyle,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-type StatusType = 'Pending' | 'Accepted' | 'Reject';
+type StatusType = "Pending" | "Accepted" | "Reject";
 
 type StatusBadgeProps = {
   status: StatusType;
   style?: ViewStyle;
 };
 
-const STATUS_COLORS = {
+const STATUS_CONFIG = {
   Pending: {
-    background: '#FEF3C7',
-    text: '#D97706',
+    label: "Pending",
+    background: "#FFFBEB",
+    border: "#FDE68A",
+    text: "#92400E",
+    icon: "time-outline",
   },
   Accepted: {
-    background: '#D1FAE5',
-    text: '#059669',
+    label: "Disetujui",
+    background: "#F0FDF4",
+    border: "#BBF7D0",
+    text: "#166534",
+    icon: "checkmark-circle-outline",
   },
   Reject: {
-    background: '#FEE2E2',
-    text: '#EF4444',
+    label: "Ditolak",
+    background: "#FEF2F2",
+    border: "#FECACA",
+    text: "#991B1B",
+    icon: "close-circle-outline",
   },
-};
+} as const;
 
 export default function StatusBadge({
   status,
   style,
 }: StatusBadgeProps) {
-  const colors = STATUS_COLORS[status];
+  const config = STATUS_CONFIG[status];
 
   return (
     <View
       style={[
         styles.badge,
-        { backgroundColor: colors.background },
+        {
+          backgroundColor: config.background,
+          borderColor: config.border,
+        },
         style,
       ]}
       accessibilityRole="text"
-      accessibilityLabel={`Status: ${status}`}
+      accessibilityLabel={`Status: ${config.label}`}
     >
-      <Text style={[styles.label, { color: colors.text }]}>
-        {status}
+      <Ionicons
+        name={config.icon}
+        size={13}
+        color={config.text}
+      />
+
+      <Text
+        style={[
+          styles.label,
+          { color: config.text },
+        ]}
+      >
+        {config.label}
       </Text>
     </View>
   );
@@ -53,17 +78,21 @@ export default function StatusBadge({
 
 const styles = StyleSheet.create({
   badge: {
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    alignItems: 'center',
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    minHeight: 27,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    minHeight: 24,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
   },
+
   label: {
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
   },
 });
