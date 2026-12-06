@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { testSupabaseConnection } from "@/lib/testSupabase";
 import {
-  View,
-  StyleSheet,
-  StatusBar,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
   useWindowDimensions,
 } from "react-native";
 
@@ -14,52 +16,103 @@ import LoginHeader from "@/components/Molecules/LoginHeader";
 import LoginForm from "@/components/Organisms/LoginForm";
 
 const COLORS = {
-  navy: "#1E3A8A",
-  background: "#F8FAFC",
-  white: "#FFFFFF",
+  page: "#F4F7FB",
+  surface: "#FFFFFF",
   border: "#E2E8F0",
 };
 
-// Satu halaman login untuk Guru dan Laboran.
-// Peran dikenali dari akun yang dipakai (lihat LoginForm).
 export default function Login() {
-  // iPad / laptop: header + kartu jadi satu kolom di tengah layar.
-  // "ready" memastikan layout lebar baru dipasang setelah komponen termuat,
-  // supaya juga benar pada versi web hasil export (static).
   const { width } = useWindowDimensions();
-  const [ready, setReady] = useState(false);
+  const isWide = width >= 768;
+
+  const heroOpacity = useRef(new Animated.Value(0)).current;
+  const heroY = useRef(new Animated.Value(18)).current;
+
+  const formOpacity = useRef(new Animated.Value(0)).current;
+  const formY = useRef(new Animated.Value(28)).current;
 
   useEffect(() => {
-  setReady(true);
-  testSupabaseConnection();
-}, []);
+    testSupabaseConnection();
 
-  const wide = ready && width >= 768;
+    const entrance = Animated.sequence([
+      Animated.parallel([
+        Animated.timing(heroOpacity, {
+          toValue: 1,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(heroY, {
+          toValue: 0,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(formOpacity, {
+          toValue: 1,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(formY, {
+          toValue: 0,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+    ]);
+
+    entrance.start();
+
+    return () => entrance.stop();
+  }, [heroOpacity, heroY, formOpacity, formY]);
 
   return (
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <StatusBar
-        barStyle="light-content"
-
-      />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, wide && styles.scrollWide]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isWide && styles.scrollWide,
+        ]}
       >
         <View style={styles.container}>
-          <View style={wide ? styles.headerWide : undefined}>
-            <LoginHeader />
-          </View>
+          <View style={styles.backgroundDecorTop} />
+          <View style={styles.backgroundDecorBottom} />
 
-          {/* Satu-satunya kartu pada halaman login */}
-          <View style={styles.card}>
+          <Animated.View
+            style={[
+              styles.heroWrap,
+              {
+                opacity: heroOpacity,
+                transform: [{ translateY: heroY }],
+              },
+            ]}
+          >
+            <LoginHeader />
+          </Animated.View>
+
+          <Animated.View
+            style={[
+              styles.formCard,
+              isWide && styles.formCardWide,
+              {
+                opacity: formOpacity,
+                transform: [{ translateY: formY }],
+              },
+            ]}
+          >
             <LoginForm />
-          </View>
+          </Animated.View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -69,47 +122,70 @@ export default function Login() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.page,
   },
 
-  scroll: {
+  scrollContent: {
     flexGrow: 1,
-    paddingBottom: 28,
+    paddingHorizontal: 20,
+    paddingTop: 30,
+    paddingBottom: 32,
   },
 
   scrollWide: {
     justifyContent: "center",
-    paddingVertical: 32,
+    paddingVertical: 48,
   },
 
   container: {
     width: "100%",
-    maxWidth: 480,
+    maxWidth: 430,
     alignSelf: "center",
+    position: "relative",
   },
 
-  headerWide: {
-    borderRadius: 32,
-    overflow: "hidden",
+  backgroundDecorTop: {
+    position: "absolute",
+    top: 28,
+    right: -12,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: "rgba(59,130,246,0.10)",
   },
 
-  card: {
-    backgroundColor: COLORS.white,
-    marginHorizontal: 18,
-    marginTop: -24,
-    borderRadius: 24,
-    padding: 22,
+  backgroundDecorBottom: {
+    position: "absolute",
+    top: 170,
+    left: -20,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: "rgba(30,58,138,0.06)",
+  },
+
+  heroWrap: {
+    marginBottom: 22,
+  },
+
+  formCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: COLORS.border,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 22,
     shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 22,
     elevation: 6,
-    ...Platform.select({
-      web: {
-        boxShadow: "0px 8px 24px rgba(15, 23, 42, 0.10)",
-      },
-    }),
+  },
+
+  formCardWide: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
 });

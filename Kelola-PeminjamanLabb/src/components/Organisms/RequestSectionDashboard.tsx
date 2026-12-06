@@ -1,15 +1,15 @@
 
-import React from 'react';
+import React from "react";
 import {
   StyleSheet,
   View,
   ViewStyle,
-} from 'react-native';
+} from "react-native";
 
-import SectionHeaderDashboard from '../Molecules/SectionHeaderDashboard';
-import RequestCard from './RequestCardDahboard';
+import SectionHeaderDashboard from "../Molecules/SectionHeaderDashboard";
+import RequestCard from "./RequestCardDahboard";
 
-type RequestStatus = 'Accepted' | 'Pending' | 'Reject';
+type RequestStatus = "Accepted" | "Pending" | "Reject";
 
 type RequestItem = {
   id: string;
@@ -19,8 +19,8 @@ type RequestItem = {
   teacherName: string;
   status: RequestStatus;
   icon: React.ComponentProps<
-    typeof import('@expo/vector-icons').MaterialCommunityIcons
-  >['name'];
+    typeof import("@expo/vector-icons").MaterialCommunityIcons
+  >["name"];
 };
 
 interface RequestSectionDashboardProps {
@@ -41,12 +41,14 @@ export default function RequestSectionDashboard({
   style,
 }: RequestSectionDashboardProps) {
   return (
-    <View style={[styles.sectionCard, style]}>
-      <SectionHeaderDashboard
-        title={title}
-        onPress={showArrow ? onHeaderPress : undefined}
-        showArrow={showArrow}
-      />
+    <View style={[styles.section, style]}>
+      <View style={styles.header}>
+        <SectionHeaderDashboard
+          title={title}
+          onPress={showArrow ? onHeaderPress : undefined}
+          showArrow={showArrow}
+        />
+      </View>
 
       <View style={styles.requestList}>
         {items.map((item) => (
@@ -62,24 +64,18 @@ export default function RequestSectionDashboard({
 }
 
 const styles = StyleSheet.create({
-  sectionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 16,
+  section: {
+    width: "100%",
     marginBottom: 18,
-    width: '100%',
-    shadowColor: '#000000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+  },
+
+  header: {
+    width: "100%",
+    marginBottom: 14,
   },
 
   requestList: {
-    width: '100%',
-    marginTop: 8,
+    width: "100%",
+    gap: 10,
   },
 });

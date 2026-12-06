@@ -1,12 +1,24 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+import React, { useRef } from "react";
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import {
+  Ionicons,
+  MaterialCommunityIcons,
+} from "@expo/vector-icons";
 
 type Lab = {
   id: string;
   name: string;
   room: string;
   capacity: number;
-  icon: 'monitor' | 'lan' | 'access-point';
+  icon: "monitor" | "lan" | "access-point";
   description: string;
 };
 
@@ -16,96 +28,230 @@ type Props = {
   onPress: () => void;
 };
 
-export default function LabCard({ lab, isSelected, onPress }: Props) {
-  const color = isSelected ? '#FFFFFF' : '#223F91';
+const COLORS = {
+  primary: "#2859D8",
+  activeBackground: "#E9EFFF",
+  activeBorder: "#2859D8",
+  activeIcon: "#D2DFFF",
+  background: "#FFFFFF",
+  heading: "#132445",
+  body: "#43536A",
+  muted: "#74829A",
+  border: "#E2E9F5",
+};
 
-  const renderIcon = () => {
-    switch (lab.icon) {
-      case 'monitor':
-        return <MaterialCommunityIcons name="monitor" size={27} color={color} />;
-      case 'lan':
-        return <MaterialCommunityIcons name="lan" size={27} color={color} />;
-      case 'access-point':
-        return <MaterialCommunityIcons name="access-point" size={27} color={color} />;
-    }
+export default function LabCard({
+  lab,
+  isSelected,
+  onPress,
+}: Props) {
+  const scale = useRef(
+    new Animated.Value(1)
+  ).current;
+
+  const animateScale = (value: number) => {
+    Animated.timing(scale, {
+      toValue: value,
+      duration: 130,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
   };
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.card, isSelected && styles.selectedCard]}
+    <Animated.View
+      style={{
+        width: "100%",
+        transform: [{ scale }],
+      }}
     >
-      <View style={[styles.iconBox, isSelected && styles.selectedIconBox]}>
-        {renderIcon()}
-      </View>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => animateScale(0.985)}
+        onPressOut={() => animateScale(1)}
+        accessibilityRole="button"
+        accessibilityLabel={`Pilih ${lab.name}`}
+        accessibilityState={{ selected: isSelected }}
+        style={({ pressed }) => [
+          styles.card,
+          isSelected && styles.selectedCard,
+          pressed && styles.pressed,
+        ]}
+      >
+        {isSelected && (
+          <View style={styles.activeAccent} />
+        )}
 
-      <View style={styles.content}>
-        <Text style={[styles.name, isSelected && styles.selectedText]}>
-          {lab.name}
-        </Text>
+        <View style={styles.headerRow}>
+          <View
+            style={[
+              styles.iconBox,
+              isSelected && styles.selectedIconBox,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={lab.icon}
+              size={25}
+              color={COLORS.primary}
+            />
+          </View>
 
-        <Text style={[styles.description, isSelected && styles.selectedText]}>
-          {lab.description}
-        </Text>
+          <View style={styles.content}>
+            <Text
+              style={styles.name}
+              numberOfLines={2}
+            >
+              {lab.name}
+            </Text>
 
-        <View style={styles.info}>
-          <Ionicons name="location-outline" size={14} color={color} />
-          <Text style={[styles.capacity, isSelected && styles.selectedText]}>
-            {lab.room} · {lab.capacity} orang
-          </Text>
+            {!!lab.description && (
+              <Text
+                style={styles.description}
+                numberOfLines={2}
+              >
+                {lab.description}
+              </Text>
+            )}
+          </View>
+
+          <Ionicons
+            name={
+              isSelected
+                ? "checkmark-circle"
+                : "ellipse-outline"
+            }
+            size={23}
+            color={
+              isSelected
+                ? COLORS.primary
+                : "#CBD5E1"
+            }
+          />
         </View>
-      </View>
 
-      <Ionicons
-        name={isSelected ? 'checkmark-circle' : 'chevron-forward'}
-        size={22}
-        color={color}
-      />
-    </Pressable>
+        <View style={styles.metaRow}>
+          <View style={styles.metaItem}>
+            <Ionicons
+              name="location-outline"
+              size={15}
+              color={COLORS.muted}
+            />
+
+            <Text
+              style={styles.metaText}
+              numberOfLines={1}
+            >
+              {lab.room}
+            </Text>
+          </View>
+
+          <View style={styles.metaItem}>
+            <Ionicons
+              name="people-outline"
+              size={15}
+              color={COLORS.muted}
+            />
+
+            <Text style={styles.metaText}>
+              {lab.capacity} orang
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
+    width: "100%",
+    backgroundColor: COLORS.background,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: 19,
+    padding: 16,
+    overflow: "hidden",
+  },
+
+  selectedCard: {
+    backgroundColor: COLORS.activeBackground,
+    borderColor: COLORS.activeBorder,
+  },
+
+  pressed: {
+    opacity: 0.85,
+  },
+
+  activeAccent: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    backgroundColor: COLORS.primary,
+  },
+
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
-  selectedCard: {
-    backgroundColor: '#223F91',
-    borderColor: '#223F91',
-  },
+
   iconBox: {
     width: 48,
     height: 48,
-    borderRadius: 12,
-    backgroundColor: '#DCEBFF',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 15,
+    backgroundColor: "#EFF4FA",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
+
   selectedIconBox: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: COLORS.activeIcon,
   },
-  content: { flex: 1 },
+
+  content: {
+    flex: 1,
+    minWidth: 0,
+  },
+
   name: {
-    color: '#1E293B',
+    color: COLORS.heading,
     fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 5,
+    fontWeight: "800",
+    lineHeight: 20,
   },
+
   description: {
-    color: '#64748B',
+    color: COLORS.muted,
     fontSize: 11,
-    lineHeight: 16,
-    marginBottom: 7,
+    lineHeight: 17,
+    marginTop: 4,
   },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  capacity: { color: '#64748B', fontSize: 11 },
-  selectedText: { color: '#FFFFFF' },
+
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 17,
+    marginTop: 15,
+    paddingTop: 13,
+    borderTopWidth: 1,
+    borderTopColor: "#DDE6F3",
+  },
+
+  metaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 1,
+  },
+
+  metaText: {
+    color: COLORS.body,
+    fontSize: 11,
+    fontWeight: "500",
+    flexShrink: 1,
+  },
 });

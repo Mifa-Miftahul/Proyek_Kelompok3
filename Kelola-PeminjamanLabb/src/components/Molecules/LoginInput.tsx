@@ -1,11 +1,15 @@
+import { useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   View,
   Text,
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  KeyboardTypeOptions,
-  ReturnKeyTypeOptions,
+  Platform,
+  type KeyboardTypeOptions,
+  type ReturnKeyTypeOptions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -24,14 +28,16 @@ type LoginInputProps = {
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoCorrect?: boolean;
   maxLength?: number;
-  // Pesan kesalahan validasi, tampil di bawah kolom
   error?: string;
 };
 
 const COLORS = {
-  text: "#1E293B",
+  primary: "#1D4ED8",
+  primarySoft: "#F3F7FF",
+  text: "#0F172A",
   muted: "#64748B",
-  border: "#E2E8F0",
+  placeholder: "#94A3B8",
+  border: "#D9E3EF",
   white: "#FFFFFF",
   red: "#DC2626",
   paleRed: "#FFF7F7",
@@ -50,27 +56,69 @@ export default function LoginInput({
   returnKeyType = "next",
   onSubmitEditing,
   autoCapitalize = "none",
-  autoCorrect,
+  autoCorrect = false,
   maxLength,
   error,
 }: LoginInputProps) {
+  const [focused, setFocused] = useState(false);
+  const focusAnim = useRef(new Animated.Value(0)).current;
+
+  const animateFocus = (toValue: number) => {
+    Animated.timing(focusAnim, {
+      toValue,
+      duration: 180,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: false,
+    }).start();
+  };
+
+  const borderColor = focusAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [COLORS.border, COLORS.primary],
+  });
+
+  const backgroundColor = focusAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [COLORS.white, COLORS.primarySoft],
+  });
+
+  const iconColor = error
+    ? COLORS.red
+    : focused
+    ? COLORS.primary
+    : COLORS.muted;
+
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
 
-      <View style={[styles.inputContainer, !!error && styles.inputError]}>
-        <Ionicons
-          name={icon}
-          size={20}
-          color={error ? COLORS.red : COLORS.muted}
-        />
+      <Animated.View
+        style={[
+          styles.inputContainer,
+          {
+            borderColor: error ? COLORS.red : borderColor,
+            backgroundColor: error ? COLORS.paleRed : backgroundColor,
+          },
+        ]}
+      >
+        <View style={styles.iconWrap}>
+          <Ionicons name={icon} size={19} color={iconColor} />
+        </View>
 
         <TextInput
           style={styles.input}
           placeholder={placeholder}
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={COLORS.placeholder}
           value={value}
           onChangeText={onChangeText}
+          onFocus={() => {
+            setFocused(true);
+            animateFocus(1);
+          }}
+          onBlur={() => {
+            setFocused(false);
+            animateFocus(0);
+          }}
           secureTextEntry={secureTextEntry && !showPassword}
           autoCapitalize={autoCapitalize}
           autoCorrect={autoCorrect}
@@ -78,6 +126,8 @@ export default function LoginInput({
           returnKeyType={returnKeyType}
           onSubmitEditing={onSubmitEditing}
           maxLength={maxLength}
+          selectionColor={COLORS.primary}
+          accessibilityLabel={label}
         />
 
         {secureTextEntry && onTogglePassword && (
@@ -87,19 +137,17 @@ export default function LoginInput({
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel={
-              showPassword
-                ? "Sembunyikan password"
-                : "Tampilkan password"
+              showPassword ? "Sembunyikan password" : "Tampilkan password"
             }
           >
             <Ionicons
               name={showPassword ? "eye-off-outline" : "eye-outline"}
-              size={21}
-              color={COLORS.muted}
+              size={20}
+              color={focused ? COLORS.primary : COLORS.muted}
             />
           </TouchableOpacity>
         )}
-      </View>
+      </Animated.View>
 
       {!!error && (
         <View style={styles.errorRow}>
@@ -120,54 +168,70 @@ const styles = StyleSheet.create({
     width: "100%",
     marginBottom: 18,
   },
+
   label: {
     color: COLORS.text,
     fontSize: 12,
     fontWeight: "700",
     marginBottom: 8,
+    letterSpacing: 0.2,
   },
+
   inputContainer: {
     width: "100%",
-    minHeight: 49,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
+    minHeight: 56,
+    borderWidth: 1.2,
+    borderRadius: 16,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 13,
-    backgroundColor: COLORS.white,
+    paddingLeft: 10,
+    paddingRight: 10,
   },
-  inputError: {
-    borderColor: COLORS.red,
-    backgroundColor: COLORS.paleRed,
+
+  iconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(148,163,184,0.08)",
   },
+
   input: {
     flex: 1,
     minWidth: 0,
+    height: 54,
     marginLeft: 10,
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.text,
-    paddingVertical: 12,
+    paddingVertical: 0,
     paddingHorizontal: 0,
-    outlineStyle: "none",
-  } as any,
-  errorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 7,
+    ...Platform.select({
+      web: {
+        outlineStyle: "none",
+      } as any,
+    }),
   },
-  errorText: {
-    flex: 1,
-    color: COLORS.red,
-    fontSize: 11,
-  },
+
   eyeButton: {
-    width: 32,
-    height: 42,
+    width: 38,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 4,
-    flexShrink: 0,
+    marginLeft: 6,
+  },
+
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginTop: 8,
+  },
+
+  errorText: {
+    flex: 1,
+    marginLeft: 6,
+    color: COLORS.red,
+    fontSize: 11,
+    lineHeight: 17,
   },
 });

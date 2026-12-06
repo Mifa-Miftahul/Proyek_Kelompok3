@@ -1,83 +1,86 @@
-import React from 'react';
+
+import React from "react";
 import {
   View,
   StyleSheet,
   Platform,
-} from 'react-native';
-import BottomNavItem from '../Molecules/BottomNavItem';
+} from "react-native";
 
-// ==================== COLORS ====================
-
-const COLORS = {
-  navy: '#223F91',
-};
-
-// ==================== TYPES ====================
+import BottomNavItem from "../Molecules/BottomNavItem";
 
 type BottomNavigationProps = {
   activeRoute: string;
   onNavigate: (route: string) => void;
 };
 
-// ==================== NAVIGATION ITEMS ====================
-
 const NAV_ITEMS = [
   {
-    label: 'Dashboard',
-    icon: 'home',
-    route: 'Dashboard',
+    label: "Dashboard",
+    icon: "home-outline",
+    route: "Dashboard",
   },
   {
-    label: 'Jadwal Lab',
-    icon: 'calendar-outline',
-    route: 'JadwalLab',
+    label: "Jadwal Lab",
+    icon: "calendar-outline",
+    route: "JadwalLab",
   },
   {
-    label: 'Daftar Lab',
-    icon: 'business-outline',
-    route: 'DaftarLab',
+    label: "Daftar Lab",
+    icon: "business-outline",
+    route: "DaftarLab",
   },
   {
-    label: 'Peminjaman Lab',
-    icon: 'calendar-clear-outline',
-    route: 'BuatPeminjaman',
+    label: "Peminjaman",
+    icon: "calendar-clear-outline",
+    route: "BuatPeminjaman",
   },
 ] as const;
-
-// ==================== BOTTOM NAVIGATION ====================
 
 export default function BottomNavigation({
   activeRoute,
   onNavigate,
 }: BottomNavigationProps) {
   return (
-    <View style={styles.container}>
-      {NAV_ITEMS.map((item) => (
-        <BottomNavItem
-          key={item.route}
-          label={item.label}
-          icon={item.icon}
-          active={activeRoute === item.route}
-          onPress={() => onNavigate(item.route)}
-        />
-      ))}
+    <View style={styles.wrapper}>
+      <View style={styles.container}>
+        {NAV_ITEMS.map((item) => (
+          <BottomNavItem
+            key={item.route}
+            label={item.label}
+            icon={item.icon}
+            active={activeRoute === item.route}
+            onPress={() => onNavigate(item.route)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
-// ==================== STYLES ====================
-
 const styles = StyleSheet.create({
+  wrapper: {
+    backgroundColor: "#F0F4FC",
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === "ios" ? 12 : 10,
+  },
+
   container: {
-    minHeight: 64,
-    backgroundColor: COLORS.navy,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingTop: 5,
-    paddingBottom: Platform.OS === 'ios' ? 12 : 4,
-    paddingHorizontal: 2,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 14,
+    minHeight: 72,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 21,
+    borderWidth: 1,
+    borderColor: "#DEE7F5",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 5,
+    shadowColor: "#173B91",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
   },
 });

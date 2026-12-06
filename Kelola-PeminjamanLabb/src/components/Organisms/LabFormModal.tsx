@@ -1,16 +1,29 @@
 
-import React, { useEffect, useState } from 'react';
-import { Text, StyleSheet } from 'react-native';
+import React, {
+  useEffect,
+  useState,
+} from "react";
 
-import type { Equipment } from '../Molecules/EquipmentRow';
-import type { LabIcon, LabStatus } from '../Molecules/LaboranLabCard';
-import FormModal from '../Molecules/FormModal';
-import FormField from '../Molecules/FormField';
-import ChipSelector from '../Molecules/ChipSelector';
+import {
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
-const COLORS = {
-  text: '#1E293B',
-};
+import type {
+  Equipment,
+} from "../Molecules/EquipmentRow";
+
+import type {
+  LabIcon,
+  LabStatus,
+} from "../Molecules/LaboranLabCard";
+
+import FormModal from "../Molecules/FormModal";
+import FormField from "../Molecules/FormField";
+import ChipSelector from "../Molecules/ChipSelector";
+
+// ==================== TYPES ====================
 
 export type Lab = {
   id: string;
@@ -31,23 +44,35 @@ export type LabInput = {
   status: LabStatus;
 };
 
-type LabFormModalProps = {
+type Props = {
   visible: boolean;
-  mode: 'add' | 'edit';
+  mode: "add" | "edit";
   initial: Lab | null;
   allLabs: Lab[];
   onClose: () => void;
-  onSubmit: (input: LabInput) => void;
+  onSubmit: (
+    input: LabInput
+  ) => void | Promise<void>;
 };
 
 type Errors = Partial<
-  Record<'name' | 'laboran' | 'room' | 'kapasitas', string>
+  Record<
+    "name" | "laboran" | "room" | "kapasitas",
+    string
+  >
 >;
 
 const STATUS_OPTIONS: readonly LabStatus[] = [
-  'Tersedia',
-  'Dipakai',
+  "Tersedia",
+  "Dipakai",
 ];
+
+const C = {
+  heading: "#132445",
+  muted: "#74829A",
+};
+
+// ==================== MAIN MODAL ====================
 
 export default function LabFormModal({
   visible,
@@ -56,80 +81,121 @@ export default function LabFormModal({
   allLabs,
   onClose,
   onSubmit,
-}: LabFormModalProps) {
-  const [name, setName] = useState('');
-  const [laboran, setLaboran] = useState('');
-  const [room, setRoom] = useState('');
-  const [kapasitas, setKapasitas] = useState('');
-  const [status, setStatus] = useState<LabStatus>('Tersedia');
-  const [errors, setErrors] = useState<Errors>({});
+}: Props) {
+
+  // ==================== STATE ====================
+
+  const [name, setName] = useState("");
+  const [laboran, setLaboran] = useState("");
+  const [room, setRoom] = useState("");
+  const [kapasitas, setKapasitas] =
+    useState("");
+
+  const [status, setStatus] =
+    useState<LabStatus>("Tersedia");
+
+  const [errors, setErrors] =
+    useState<Errors>({});
+
+  // ==================== INITIAL DATA ====================
 
   useEffect(() => {
     if (!visible) return;
 
-    setName(initial?.name ?? '');
-    setLaboran(initial?.laboran ?? '');
-    setRoom(initial?.room ?? '');
+    setName(initial?.name ?? "");
+    setLaboran(initial?.laboran ?? "");
+    setRoom(initial?.room ?? "");
+
     setKapasitas(
       initial?.kapasitas != null
         ? String(initial.kapasitas)
-        : ''
+        : ""
     );
 
-    setStatus(initial?.status ?? 'Tersedia');
-    setErrors({});
-  }, [visible, initial]);
+    setStatus(
+      initial?.status === "Dipakai"
+        ? "Dipakai"
+        : "Tersedia"
+    );
 
-  const clearError = (key: keyof Errors) => {
-    setErrors((prev) => ({
-      ...prev,
+    setErrors({});
+  }, [visible, mode, initial?.id]);
+
+  // ==================== HELPERS ====================
+
+  const clearError = (
+    key: keyof Errors
+  ) => {
+    setErrors((previous) => ({
+      ...previous,
       [key]: undefined,
     }));
   };
 
+  // ==================== VALIDATION ====================
+
   const validate = () => {
     const next: Errors = {};
 
-    const others = allLabs.filter(
-      (lab) => lab.id !== initial?.id
-    );
+    const normalizedName =
+      name.trim().toLowerCase();
 
+    const normalizedRoom =
+      room.trim().toLowerCase();
+
+    const otherLabs =
+      allLabs.filter(
+        (lab) => lab.id !== initial?.id
+      );
+
+    // NAMA LABORATORIUM
     if (!name.trim()) {
-      next.name = 'Nama lab wajib diisi';
+      next.name =
+        "Nama laboratorium wajib diisi.";
     } else if (
-      others.some(
+      otherLabs.some(
         (lab) =>
-          lab.name.toLowerCase() === name.trim().toLowerCase()
+          lab.name.trim().toLowerCase() ===
+          normalizedName
       )
     ) {
-      next.name = 'Nama lab sudah digunakan';
+      next.name =
+        "Nama laboratorium sudah digunakan.";
     }
 
+    // LABORAN
     if (!laboran.trim()) {
-      next.laboran = 'Laboran wajib diisi';
+      next.laboran =
+        "Laboran penanggung jawab wajib diisi.";
     }
 
+    // RUANGAN
     if (!room.trim()) {
-      next.room = 'Ruangan wajib diisi';
+      next.room =
+        "Ruangan wajib diisi.";
     } else if (
-      others.some(
+      otherLabs.some(
         (lab) =>
-          lab.room.toLowerCase() === room.trim().toLowerCase()
+          lab.room.trim().toLowerCase() ===
+          normalizedRoom
       )
     ) {
-      next.room = 'Ruangan sudah dipakai lab lain';
+      next.room =
+        "Ruangan sudah digunakan laboratorium lain.";
     }
 
-    const capacityNumber = Number(kapasitas);
+    // KAPASITAS
+    const capacity = Number(kapasitas);
 
     if (!kapasitas.trim()) {
-      next.kapasitas = 'Kapasitas wajib diisi';
+      next.kapasitas =
+        "Kapasitas wajib diisi.";
     } else if (
-      !Number.isInteger(capacityNumber) ||
-      capacityNumber <= 0
+      !Number.isSafeInteger(capacity) ||
+      capacity <= 0
     ) {
       next.kapasitas =
-        'Kapasitas harus berupa angka lebih dari 0';
+        "Kapasitas harus berupa bilangan bulat lebih dari 0.";
     }
 
     setErrors(next);
@@ -137,10 +203,17 @@ export default function LabFormModal({
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = () => {
-    if (!validate()) return;
+  // ==================== SUBMIT ====================
 
-    onSubmit({
+  const handleSubmit = async () => {
+    if (!validate()) {
+      console.warn(
+        "[SILAKOM] Validasi laboratorium gagal."
+      );
+      return;
+    }
+
+    await onSubmit({
       name: name.trim(),
       laboran: laboran.trim(),
       room: room.trim(),
@@ -149,85 +222,136 @@ export default function LabFormModal({
     });
   };
 
+  const firstError =
+    Object.values(errors).find(Boolean);
+
+  // ==================== RENDER ====================
+
   return (
     <FormModal
       visible={visible}
-      title={mode === 'add' ? 'Tambah Lab' : 'Edit Lab'}
-      subtitle="Nama lab, laboran, ruangan, kapasitas, dan status"
+      title={
+        mode === "add"
+          ? "Tambah Laboratorium"
+          : "Edit Laboratorium"
+      }
+      subtitle={
+        mode === "add"
+          ? "Isi data laboratorium baru"
+          : initial?.name ??
+            "Ubah data laboratorium"
+      }
       submitLabel={
-        mode === 'add' ? 'Tambah Lab' : 'Simpan Perubahan'
+        mode === "add"
+          ? "Tambah Lab"
+          : "Simpan Perubahan"
       }
       onClose={onClose}
       onSubmit={handleSubmit}
+      errorMessage={firstError}
     >
+      {/* NAMA LAB */}
       <FormField
-        label="Nama Lab"
+        label="Nama Laboratorium"
         icon="business-outline"
-        placeholder="Contoh: Lab Multimedia"
+        placeholder="Contoh: Lab Robotika"
         value={name}
-        onChangeText={(v) => {
-          setName(v);
-          clearError('name');
+        onChangeText={(value) => {
+          setName(value);
+          clearError("name");
         }}
         error={errors.name}
         autoCapitalize="words"
       />
 
+      {/* NAMA LABORAN */}
       <FormField
         label="Laboran Penanggung Jawab"
         icon="person-outline"
-        placeholder="Contoh: Andi Setiawan, S.Kom."
+        placeholder="Nama penanggung jawab"
         value={laboran}
-        onChangeText={(v) => {
-          setLaboran(v);
-          clearError('laboran');
+        onChangeText={(value) => {
+          setLaboran(value);
+          clearError("laboran");
         }}
         error={errors.laboran}
         autoCapitalize="words"
       />
 
+      {/* RUANGAN */}
       <FormField
         label="Ruangan"
         icon="location-outline"
         placeholder="Contoh: Ruang Lab 4"
         value={room}
-        onChangeText={(v) => {
-          setRoom(v);
-          clearError('room');
+        onChangeText={(value) => {
+          setRoom(value);
+          clearError("room");
         }}
         error={errors.room}
         autoCapitalize="words"
       />
 
+      {/* KAPASITAS */}
       <FormField
         label="Kapasitas Laboratorium"
         icon="people-outline"
-        placeholder="Contoh: 36 siswa"
+        placeholder="Contoh: 36"
         value={kapasitas}
-        onChangeText={(v) => {
-          setKapasitas(v.replace(/[^0-9]/g, ''));
-          clearError('kapasitas');
+        onChangeText={(value) => {
+          setKapasitas(
+            value.replace(/[^0-9]/g, "")
+          );
+          clearError("kapasitas");
         }}
         error={errors.kapasitas}
+        keyboardType="number-pad"
       />
 
-      <Text style={styles.label}>Status</Text>
+      {/* STATUS */}
+      <View style={styles.statusSection}>
+        <Text style={styles.statusLabel}>
+          Status Laboratorium
+        </Text>
 
-      <ChipSelector
-        wrap
-        options={STATUS_OPTIONS}
-        value={status}
-        onChange={(v) => setStatus(v as LabStatus)}
-      />
+        <ChipSelector
+          wrap
+          options={STATUS_OPTIONS}
+          value={status}
+          onChange={(value) =>
+            setStatus(value as LabStatus)
+          }
+        />
+
+        <Text style={styles.statusHint}>
+          {status === "Tersedia"
+            ? "Laboratorium tersedia untuk digunakan."
+            : "Laboratorium sedang digunakan."}
+        </Text>
+      </View>
     </FormModal>
   );
 }
 
+// ==================== STYLES ====================
+
 const styles = StyleSheet.create({
-  label: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: '700',
+  statusSection: {
+    marginTop: 4,
     marginBottom: 8,
+  },
+
+  statusLabel: {
+    color: C.heading,
+    fontSize: 12,
+    fontWeight: "700",
+    marginBottom: 11,
+  },
+
+  statusHint: {
+    color: C.muted,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 10,
   },
 });
