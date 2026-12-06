@@ -1,51 +1,32 @@
 
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-
+import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Animated,
-  Easing,
-  Platform,
+  View,
+  Text,
   Pressable,
   StyleSheet,
-  Text,
-  View,
-} from "react-native";
-
-import {
-  Ionicons,
-  MaterialCommunityIcons,
-} from "@expo/vector-icons";
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
 
 import LabDropdown, {
-  type Laboratory,
-} from "../Molecules/LabDropdown";
+  Laboratory,
+} from '../Molecules/LabDropdown';
 
-import DateInput from "../Molecules/DateInput";
-import TimeRangeInput from "../Molecules/TimeRangeInput";
-import BookingTextInput from "../Molecules/BookingTextInput";
+import DateInput from '../Molecules/DateInput';
+import TimeRangeInput from '../Molecules/TimeRangeInput';
+import BookingTextInput from '../Molecules/BookingTextInput';
 
-import { supabase } from "../../lib/supabase";
+import { supabase } from '../../lib/supabase';
 
-const C = {
-  navy: "#173B91",
-  blue: "#2859D8",
-  cyan: "#0F9488",
-  amber: "#DB8423",
-  white: "#FFFFFF",
-  background: "#F0F4FC",
-  heading: "#132445",
-  body: "#43536A",
-  muted: "#74829A",
-  border: "#E2E9F5",
-  red: "#CE4653",
-};
+import {
+  getEquipmentRecommendations,
+  EquipmentRecommendationResponse,
+} from '../../lib/equipmentRecommendation';
+
+import EquipmentRecommendationCard from './EquipmentRecommendationCard';
+
+// ==================== TYPES ====================
 
 export type BookingFormData = {
   lab: Laboratory | null;
@@ -63,9 +44,7 @@ type BookingErrors = {
 };
 
 type Props = {
-  onSubmit: (
-    data: BookingFormData
-  ) => void | Promise<void>;
+  onSubmit: (data: BookingFormData) => void | Promise<void>;
 };
 
 // ==================== VALIDATION ====================
@@ -74,32 +53,25 @@ const isValidTime = (time: string) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 
 function validateBooking(
-  data: BookingFormData
+  data: BookingFormData,
 ): BookingErrors {
   const errors: BookingErrors = {};
 
   if (!data.lab) {
-    errors.lab =
-      "Pilih laboratorium terlebih dahulu.";
+    errors.lab = 'Pilih laboratorium terlebih dahulu.';
   }
 
   if (!data.date) {
-    errors.date =
-      "Tanggal peminjaman wajib diisi.";
-  } else if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(data.date)
-  ) {
-    errors.date =
-      "Gunakan format YYYY-MM-DD.";
+    errors.date = 'Tanggal peminjaman wajib diisi.';
+  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
+    errors.date = 'Gunakan format YYYY-MM-DD.';
   } else {
-    const [year, month, day] = data.date
-      .split("-")
-      .map(Number);
+    const [year, month, day] = data.date.split('-').map(Number);
 
     const selectedDate = new Date(
       year,
       month - 1,
-      day
+      day,
     );
 
     const validDate =
@@ -111,33 +83,26 @@ function validateBooking(
     today.setHours(0, 0, 0, 0);
 
     if (!validDate) {
-      errors.date = "Tanggal tidak valid.";
+      errors.date = 'Tanggal tidak valid.';
     } else if (selectedDate < today) {
-      errors.date =
-        "Tanggal tidak boleh sudah lewat.";
+      errors.date = 'Tanggal tidak boleh sudah lewat.';
     }
   }
 
   if (!isValidTime(data.startTime)) {
-    errors.time =
-      "Jam mulai harus menggunakan format HH:MM.";
+    errors.time = 'Jam mulai harus menggunakan format HH:MM.';
   } else if (!isValidTime(data.endTime)) {
-    errors.time =
-      "Jam selesai harus menggunakan format HH:MM.";
-  } else if (
-    data.startTime >= data.endTime
-  ) {
-    errors.time =
-      "Jam selesai harus setelah jam mulai.";
+    errors.time = 'Jam selesai harus menggunakan format HH:MM.';
+  } else if (data.startTime >= data.endTime) {
+    errors.time = 'Jam selesai harus setelah jam mulai.';
   }
 
   if (!data.className.trim()) {
-    errors.className = "Kelas wajib diisi.";
+    errors.className = 'Kelas wajib diisi.';
   }
 
   if (!data.subject.trim()) {
-    errors.subject =
-      "Mata pelajaran wajib diisi.";
+    errors.subject = 'Mata pelajaran wajib diisi.';
   }
 
   const count = Number(data.studentCount);
@@ -147,76 +112,17 @@ function validateBooking(
     !Number.isInteger(count) ||
     count < 1
   ) {
+    errors.studentCount = 'Masukkan jumlah siswa yang valid.';
+  } else if (data.lab && count > data.lab.capacity) {
     errors.studentCount =
-      "Masukkan jumlah siswa yang valid.";
-  } else if (
-    data.lab &&
-    count > data.lab.capacity
-  ) {
-    errors.studentCount =
-      `Kapasitas laboratorium maksimal ` +
-      `${data.lab.capacity} siswa.`;
+      `Kapasitas laboratorium maksimal ${data.lab.capacity} siswa.`;
   }
 
   if (!data.purpose.trim()) {
-    errors.purpose =
-      "Keperluan peminjaman wajib diisi.";
+    errors.purpose = 'Keperluan peminjaman wajib diisi.';
   }
 
   return errors;
-}
-
-// ==================== SECTION HEADER ====================
-
-type SectionHeadingProps = {
-  number: string;
-  title: string;
-  description: string;
-  icon: React.ComponentProps<
-    typeof MaterialCommunityIcons
-  >["name"];
-  tint: string;
-  foreground: string;
-};
-
-function SectionHeading({
-  number,
-  title,
-  description,
-  icon,
-  tint,
-  foreground,
-}: SectionHeadingProps) {
-  return (
-    <View style={styles.sectionHeading}>
-      <View
-        style={[
-          styles.sectionIcon,
-          { backgroundColor: tint },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name={icon}
-          size={23}
-          color={foreground}
-        />
-      </View>
-
-      <View style={styles.sectionHeadingContent}>
-        <Text style={styles.sectionEyebrow}>
-          LANGKAH {number}
-        </Text>
-
-        <Text style={styles.sectionTitle}>
-          {title}
-        </Text>
-
-        <Text style={styles.sectionDescription}>
-          {description}
-        </Text>
-      </View>
-    </View>
-  );
 }
 
 // ==================== BOOKING FORM ====================
@@ -224,194 +130,165 @@ function SectionHeading({
 export default function BookingForm({
   onSubmit,
 }: Props) {
-  const [lab, setLab] =
-    useState<Laboratory | null>(null);
+  const [lab, setLab] = useState<Laboratory | null>(null);
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [className, setClassName] = useState('');
+  const [subject, setSubject] = useState('');
+  const [studentCount, setStudentCount] = useState('');
+  const [purpose, setPurpose] = useState('');
 
-  const [date, setDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [className, setClassName] = useState("");
-  const [subject, setSubject] = useState("");
-  const [studentCount, setStudentCount] =
-    useState("");
-  const [purpose, setPurpose] = useState("");
+  const [errors, setErrors] = useState<BookingErrors>({});
 
-  const [errors, setErrors] =
-    useState<BookingErrors>({});
+  const [laboratories, setLaboratories] = useState<Laboratory[]>([]);
+  const [loadingLabs, setLoadingLabs] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  const [laboratories, setLaboratories] =
-    useState<Laboratory[]>([]);
+  // ==================== AI EQUIPMENT RECOMMENDATION ====================
 
-  const [loadingLabs, setLoadingLabs] =
-    useState(true);
-
-  const [loadError, setLoadError] =
+  const [recommendationLoading, setRecommendationLoading] =
     useState(false);
 
-  const [submitting, setSubmitting] =
-    useState(false);
+  const [recommendationError, setRecommendationError] =
+    useState('');
 
-  const submitLock = useRef(false);
+  const [recommendationResult, setRecommendationResult] =
+    useState<EquipmentRecommendationResponse | null>(null);
 
-  const fadeAnim = useRef(
-    new Animated.Value(0)
-  ).current;
+  const clearRecommendation = () => {
+    setRecommendationResult(null);
+    setRecommendationError('');
+  };
 
-  const slideAnim = useRef(
-    new Animated.Value(15)
-  ).current;
+  const handleGetRecommendations = async () => {
+    if (recommendationLoading) return;
 
-  useEffect(() => {
-    const animation = Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 420,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 420,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]);
-
-    animation.start();
-    return () => animation.stop();
-  }, [fadeAnim, slideAnim]);
-
-  // ==================== MESSAGES ====================
-
-  const showMessage = (
-    title: string,
-    message: string
-  ) => {
     if (
-      Platform.OS === "web" &&
-      typeof window !== "undefined"
+      !lab ||
+      !className.trim() ||
+      !subject.trim() ||
+      !studentCount ||
+      !Number.isInteger(Number(studentCount)) ||
+      Number(studentCount) < 1 ||
+      !purpose.trim()
     ) {
-      window.alert(`${title}\n\n${message}`);
+      setRecommendationResult(null);
+
+      setRecommendationError(
+        'Lengkapi laboratorium, kelas, mata pelajaran, jumlah siswa, dan keperluan peminjaman terlebih dahulu.',
+      );
+
       return;
     }
 
-    Alert.alert(title, message);
+    if (Number(studentCount) > lab.capacity) {
+      setRecommendationResult(null);
+
+      setRecommendationError(
+        `Jumlah siswa melebihi kapasitas laboratorium (${lab.capacity} siswa).`,
+      );
+
+      return;
+    }
+
+    try {
+      setRecommendationLoading(true);
+      setRecommendationError('');
+      setRecommendationResult(null);
+
+      const result = await getEquipmentRecommendations({
+        lab: lab.name,
+        className: className.trim(),
+        subject: subject.trim(),
+        studentCount: Number(studentCount),
+        purpose: purpose.trim(),
+      });
+
+      setRecommendationResult(result);
+    } catch (error: any) {
+      setRecommendationError(
+        error?.message ||
+          'Rekomendasi belum dapat dimuat. Periksa koneksi ke server AI.',
+      );
+    } finally {
+      setRecommendationLoading(false);
+    }
   };
 
-  // ==================== FETCH LABS ====================
+  // ==================== FETCH LABORATORIES ====================
 
-  const fetchLaboratories =
-    useCallback(async () => {
-      setLoadingLabs(true);
-      setLoadError(false);
+  useEffect(() => {
+    let mounted = true;
 
+    async function fetchLaboratories() {
       try {
         const { data, error } = await supabase
-          .from("laboratorium")
-          .select(
-            "id_lab, nama_lab, kapasitas"
-          )
-          .order("nama_lab", {
-            ascending: true,
-          });
+          .from('laboratorium')
+          .select('id_lab, nama_lab, kapasitas')
+          .order('nama_lab', { ascending: true });
 
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
 
-        const mappedLabs: Laboratory[] = (
-          data ?? []
-        ).map((item) => ({
-          id: String(item.id_lab),
-          name: item.nama_lab,
-          capacity: Number(item.kapasitas),
-        }));
-
-        setLaboratories(mappedLabs);
-
-        // Hindari mempertahankan pilihan lab
-        // yang sudah tidak ada dalam hasil query.
-        setLab((previous) => {
-          if (!previous) return null;
-
-          return (
-            mappedLabs.find(
-              (item) => item.id === previous.id
-            ) ?? null
+        if (mounted) {
+          const mappedLabs: Laboratory[] = (data ?? []).map(
+            (item) => ({
+              id: String(item.id_lab),
+              name: item.nama_lab,
+              capacity: Number(item.kapasitas),
+            }),
           );
-        });
+
+          setLaboratories(mappedLabs);
+        }
       } catch (error) {
         console.error(
-          "Gagal mengambil laboratorium:",
-          error
+          'Gagal mengambil laboratorium:',
+          error,
         );
 
-        setLoadError(true);
+        if (mounted) {
+          Alert.alert(
+            'Gagal Memuat Laboratorium',
+            'Daftar laboratorium tidak dapat dimuat. Silakan coba lagi.',
+          );
+        }
       } finally {
-        setLoadingLabs(false);
+        if (mounted) {
+          setLoadingLabs(false);
+        }
       }
-    }, []);
-
-  useEffect(() => {
-    fetchLaboratories();
-  }, [fetchLaboratories]);
-
-  // ==================== HELPER ====================
-
-  const clearError = (field: string) => {
-    setErrors((previous) => ({
-      ...previous,
-      [field]: "",
-    }));
-  };
-
-  const handleSelectLab = (
-    selected: Laboratory
-  ) => {
-    setLab(selected);
-    clearError("lab");
-
-    const count = Number(studentCount);
-
-    if (
-      studentCount &&
-      count > selected.capacity
-    ) {
-      setErrors((previous) => ({
-        ...previous,
-        studentCount:
-          `Kapasitas laboratorium maksimal ` +
-          `${selected.capacity} siswa.`,
-      }));
-    } else {
-      clearError("studentCount");
     }
-  };
 
-  // ==================== SUBMIT ====================
+    fetchLaboratories();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // ==================== HANDLE SUBMIT ====================
 
   const handleSubmit = async () => {
-    if (submitLock.current) return;
+    if (submitting) return;
 
     if (loadingLabs) {
-      showMessage(
-        "Mohon Tunggu",
-        "Daftar laboratorium masih dimuat."
+      Alert.alert(
+        'Mohon Tunggu',
+        'Daftar laboratorium masih dimuat.',
       );
-      return;
-    }
 
-    if (loadError) {
-      showMessage(
-        "Gagal Memuat Laboratorium",
-        "Muat ulang daftar laboratorium sebelum mengirim pengajuan."
-      );
       return;
     }
 
     if (laboratories.length === 0) {
-      showMessage(
-        "Laboratorium Tidak Tersedia",
-        "Belum ada data laboratorium yang dapat dipilih."
+      Alert.alert(
+        'Laboratorium Tidak Tersedia',
+        'Belum ada data laboratorium yang dapat dipilih.',
       );
+
       return;
     }
 
@@ -426,332 +303,280 @@ export default function BookingForm({
       purpose,
     };
 
-    const validationErrors =
-      validateBooking(formData);
+    const validationErrors = validateBooking(formData);
 
     setErrors(validationErrors);
 
-    if (
-      Object.keys(validationErrors).length > 0
-    ) {
-      showMessage(
-        "Periksa Kembali Formulir",
-        "Masih ada data yang belum sesuai. Silakan periksa bagian yang ditandai."
+    if (Object.keys(validationErrors).length > 0) {
+      Alert.alert(
+        'Periksa Kembali Formulir',
+        'Masih ada data yang belum sesuai. Silakan periksa bagian yang ditandai.',
       );
+
       return;
     }
 
-    submitLock.current = true;
-    setSubmitting(true);
-
     try {
+      setSubmitting(true);
       await onSubmit(formData);
-    } catch (error) {
-      // Halaman induk dapat menangani
-      // error RPC dan menampilkan pesannya.
-      console.error(
-        "Gagal mengirim pengajuan:",
-        error
-      );
+    } catch {
+      // Error sudah ditangani dan ditampilkan oleh halaman peminjaman.
     } finally {
-      submitLock.current = false;
       setSubmitting(false);
     }
   };
 
-  const submitDisabled =
-    submitting ||
-    loadingLabs ||
-    loadError ||
-    laboratories.length === 0;
-
   // ==================== RENDER ====================
 
   return (
-    <Animated.View
-      style={[
-        styles.container,
-        {
-          opacity: fadeAnim,
-          transform: [
-            { translateY: slideAnim },
-          ],
-        },
-      ]}
-    >
-      {/* LANGKAH 01 */}
-      <View style={styles.formCard}>
-        <SectionHeading
-          number="01"
-          title="Laboratorium & Jadwal"
-          description="Tentukan fasilitas dan waktu penggunaan."
-          icon="monitor-dashboard"
-          tint="#E8EFFF"
-          foreground={C.blue}
-        />
-
-        <View style={styles.sectionDivider} />
-
-        {loadingLabs ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator
-              size="small"
-              color={C.blue}
-            />
-
-            <Text style={styles.loadingText}>
-              Memuat daftar laboratorium...
-            </Text>
-          </View>
-        ) : loadError ? (
-          <View style={styles.loadErrorCard}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={21}
-              color={C.red}
-            />
-
-            <View style={styles.loadErrorContent}>
-              <Text style={styles.loadErrorTitle}>
-                Laboratorium gagal dimuat
-              </Text>
-
-              <Text style={styles.loadErrorText}>
-                Periksa koneksi dan coba kembali.
-              </Text>
-
-              <Pressable
-                onPress={fetchLaboratories}
-                accessibilityRole="button"
-                style={styles.retryButton}
-              >
-                <Ionicons
-                  name="refresh-outline"
-                  size={16}
-                  color={C.blue}
-                />
-
-                <Text style={styles.retryText}>
-                  Muat ulang
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : (
-          <LabDropdown
-            laboratories={laboratories}
-            selectedLab={lab}
-            onSelect={handleSelectLab}
-            error={errors.lab}
+    <View style={styles.container}>
+      {loadingLabs ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator
+            size="small"
+            color="#223F91"
           />
-        )}
 
-        <DateInput
-          value={date}
-          onChange={(value) => {
-            setDate(value);
-            clearError("date");
-          }}
-          error={errors.date}
-        />
+          <Text style={styles.loadingText}>
+            Memuat daftar laboratorium...
+          </Text>
+        </View>
+      ) : (
+        <LabDropdown
+          laboratories={laboratories}
+          selectedLab={lab}
+          onSelect={(value) => {
+            setLab(value);
+            clearRecommendation();
 
-        <TimeRangeInput
-          startTime={startTime}
-          endTime={endTime}
-          onChangeStart={(value) => {
-            setStartTime(value);
-            clearError("time");
-          }}
-          onChangeEnd={(value) => {
-            setEndTime(value);
-            clearError("time");
-          }}
-          error={errors.time}
-        />
-      </View>
+            setErrors((prev) => ({
+              ...prev,
+              lab: '',
+            }));
 
-      {/* LANGKAH 02 */}
-      <View style={styles.formCard}>
-        <SectionHeading
-          number="02"
-          title="Informasi Pembelajaran"
-          description="Masukkan kelas, mata pelajaran, dan jumlah peserta."
-          icon="school-outline"
-          tint="#E1F7F3"
-          foreground={C.cyan}
-        />
+            const count = Number(studentCount);
 
-        <View style={styles.sectionDivider} />
-
-        <BookingTextInput
-          label="Kelas"
-          required
-          value={className}
-          onChangeText={(value) => {
-            setClassName(value);
-            clearError("className");
-          }}
-          placeholder="Contoh: XI TKJ 1"
-          error={errors.className}
-        />
-
-        <BookingTextInput
-          label="Mata Pelajaran"
-          required
-          value={subject}
-          onChangeText={(value) => {
-            setSubject(value);
-            clearError("subject");
-          }}
-          placeholder="Contoh: Administrasi Sistem Jaringan"
-          error={errors.subject}
-        />
-
-        <BookingTextInput
-          label="Jumlah Siswa"
-          required
-          value={studentCount}
-          onChangeText={(value) => {
-            const numericValue = value.replace(
-              /[^0-9]/g,
-              ""
-            );
-
-            setStudentCount(numericValue);
-
-            const count = Number(numericValue);
-
-            if (
-              numericValue &&
-              lab &&
-              count > lab.capacity
-            ) {
-              setErrors((previous) => ({
-                ...previous,
+            if (count > value.capacity) {
+              setErrors((prev) => ({
+                ...prev,
                 studentCount:
-                  `Kapasitas laboratorium maksimal ` +
-                  `${lab.capacity} siswa.`,
+                  `Kapasitas laboratorium maksimal ${value.capacity} siswa.`,
               }));
             } else {
-              clearError("studentCount");
+              setErrors((prev) => ({
+                ...prev,
+                studentCount: '',
+              }));
             }
           }}
-          placeholder="Masukkan jumlah siswa"
-          keyboardType="numeric"
-          error={errors.studentCount}
+          error={errors.lab}
         />
+      )}
 
-        {lab && (
-          <View style={styles.capacityInfo}>
-            <Ionicons
-              name="people-outline"
-              size={17}
-              color={C.cyan}
-            />
+      <DateInput
+        value={date}
+        onChange={(value) => {
+          setDate(value);
 
-            <Text style={styles.capacityText}>
-              Kapasitas {lab.name}: maksimal{" "}
-              <Text style={styles.capacityStrong}>
-                {lab.capacity} siswa
-              </Text>
-            </Text>
-          </View>
-        )}
-      </View>
+          setErrors((prev) => ({
+            ...prev,
+            date: '',
+          }));
+        }}
+        error={errors.date}
+      />
 
-      {/* LANGKAH 03 */}
-      <View style={styles.formCard}>
-        <SectionHeading
-          number="03"
-          title="Keperluan Peminjaman"
-          description="Jelaskan tujuan penggunaan laboratorium."
-          icon="text-box-outline"
-          tint="#FFF0E1"
-          foreground={C.amber}
-        />
+      <TimeRangeInput
+        startTime={startTime}
+        endTime={endTime}
+        onChangeStart={(value) => {
+          setStartTime(value);
 
-        <View style={styles.sectionDivider} />
+          setErrors((prev) => ({
+            ...prev,
+            time: '',
+          }));
+        }}
+        onChangeEnd={(value) => {
+          setEndTime(value);
 
-        <BookingTextInput
-          label="Keperluan Peminjaman"
-          required
-          value={purpose}
-          onChangeText={(value) => {
-            setPurpose(value);
-            clearError("purpose");
-          }}
-          placeholder="Jelaskan keperluan penggunaan laboratorium..."
-          multiline
-          numberOfLines={4}
-          error={errors.purpose}
-        />
-      </View>
+          setErrors((prev) => ({
+            ...prev,
+            time: '',
+          }));
+        }}
+        error={errors.time}
+      />
 
-      {/* CATATAN */}
-      <View style={styles.note}>
-        <View style={styles.noteIcon}>
-          <Ionicons
-            name="information-circle-outline"
-            size={21}
-            color={C.blue}
+      <BookingTextInput
+        label="Kelas"
+        required
+        value={className}
+        onChangeText={(value) => {
+          setClassName(value);
+          clearRecommendation();
+
+          setErrors((prev) => ({
+            ...prev,
+            className: '',
+          }));
+        }}
+        placeholder="Contoh: XI TKJ 1"
+        error={errors.className}
+      />
+
+      <BookingTextInput
+        label="Mata Pelajaran"
+        required
+        value={subject}
+        onChangeText={(value) => {
+          setSubject(value);
+          clearRecommendation();
+
+          setErrors((prev) => ({
+            ...prev,
+            subject: '',
+          }));
+        }}
+        placeholder="Contoh: Administrasi Sistem Jaringan"
+        error={errors.subject}
+      />
+
+      <BookingTextInput
+        label="Jumlah Siswa"
+        required
+        value={studentCount}
+        onChangeText={(value) => {
+          const numericValue = value.replace(/[^0-9]/g, '');
+
+          setStudentCount(numericValue);
+          clearRecommendation();
+
+          const count = Number(numericValue);
+
+          if (
+            numericValue &&
+            lab &&
+            count > lab.capacity
+          ) {
+            setErrors((prev) => ({
+              ...prev,
+              studentCount:
+                `Kapasitas laboratorium maksimal ${lab.capacity} siswa.`,
+            }));
+          } else {
+            setErrors((prev) => ({
+              ...prev,
+              studentCount: '',
+            }));
+          }
+        }}
+        placeholder="Masukkan jumlah siswa"
+        keyboardType="numeric"
+        error={errors.studentCount}
+      />
+
+      <BookingTextInput
+        label="Keperluan Peminjaman"
+        required
+        value={purpose}
+        onChangeText={(value) => {
+          setPurpose(value);
+          clearRecommendation();
+
+          setErrors((prev) => ({
+            ...prev,
+            purpose: '',
+          }));
+        }}
+        placeholder="Jelaskan keperluan penggunaan laboratorium..."
+        multiline
+        numberOfLines={4}
+        error={errors.purpose}
+      />
+
+      {/* ==================== AI RECOMMENDATION BUTTON ==================== */}
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.recommendButton,
+          pressed && styles.pressed,
+          recommendationLoading && styles.disabledButton,
+        ]}
+        onPress={handleGetRecommendations}
+        disabled={recommendationLoading}
+      >
+        {recommendationLoading ? (
+          <ActivityIndicator
+            size="small"
+            color="#223F91"
           />
-        </View>
+        ) : (
+          <Text style={styles.recommendButtonText}>
+            ✦ Lihat Rekomendasi Peralatan
+          </Text>
+        )}
+      </Pressable>
 
+      {/* ==================== AI RECOMMENDATION RESULT ==================== */}
+
+      <EquipmentRecommendationCard
+        loading={recommendationLoading}
+        error={recommendationError}
+        items={
+          recommendationResult?.recommendations.map(
+            (item) => item.equipment,
+          ) ?? []
+        }
+        notice={recommendationResult?.data_notice}
+        modelName={recommendationResult?.model_name}
+      />
+
+      {/* ==================== FORM NOTE ==================== */}
+
+      <View style={styles.note}>
         <Text style={styles.noteText}>
-          Pastikan seluruh informasi sudah benar.
-          Pengajuan yang dikirim akan menunggu
-          persetujuan laboran.
+          Pastikan seluruh informasi sudah benar sebelum
+          mengirim pengajuan.
         </Text>
       </View>
 
-      {/* SUBMIT */}
+      {/* ==================== SUBMIT BUTTON ==================== */}
+
       <Pressable
-        onPress={handleSubmit}
-        disabled={submitDisabled}
-        accessibilityRole="button"
-        accessibilityLabel="Kirim Pengajuan"
-        accessibilityState={{
-          disabled: submitDisabled,
-          busy: submitting,
-        }}
         style={({ pressed }) => [
           styles.submitButton,
           pressed && styles.pressed,
-          submitDisabled && styles.disabledButton,
+          (submitting ||
+            loadingLabs ||
+            laboratories.length === 0) &&
+            styles.disabledButton,
         ]}
+        onPress={handleSubmit}
+        disabled={
+          submitting ||
+          loadingLabs ||
+          laboratories.length === 0
+        }
       >
         {submitting ? (
-          <>
-            <ActivityIndicator
-              size="small"
-              color={C.white}
-            />
-
-            <Text style={styles.submitText}>
-              Mengirim Pengajuan...
-            </Text>
-          </>
+          <ActivityIndicator
+            size="small"
+            color="#FFFFFF"
+          />
         ) : (
           <>
-            <Ionicons
-              name="send-outline"
-              size={19}
-              color={C.white}
-            />
-
             <Text style={styles.submitText}>
               Kirim Pengajuan
             </Text>
 
-            <Ionicons
-              name="arrow-forward"
-              size={20}
-              color={C.white}
-            />
+            <Text style={styles.submitIcon}>
+              →
+            </Text>
           </>
         )}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -759,200 +584,85 @@ export default function BookingForm({
 
 const styles = StyleSheet.create({
   container: {
-    width: "100%",
-    paddingBottom: 9,
-    gap: 14,
-  },
-
-  formCard: {
-    backgroundColor: C.white,
-    borderRadius: 21,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: '#E2E8F0',
     padding: 16,
-  },
-
-  sectionHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-
-  sectionIcon: {
-    width: 47,
-    height: 47,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  sectionHeadingContent: {
-    flex: 1,
-    minWidth: 0,
-  },
-
-  sectionEyebrow: {
-    color: C.muted,
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.9,
-    marginBottom: 4,
-  },
-
-  sectionTitle: {
-    color: C.heading,
-    fontSize: 15,
-    fontWeight: "800",
-    lineHeight: 21,
-  },
-
-  sectionDescription: {
-    color: C.muted,
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: 3,
-  },
-
-  sectionDivider: {
-    height: 1,
-    backgroundColor: "#EDF1F7",
-    marginTop: 16,
-    marginBottom: 17,
+    marginBottom: 20,
   },
 
   loadingContainer: {
-    minHeight: 75,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 11,
-    marginBottom: 15,
-  },
-
-  loadingText: {
-    color: C.muted,
-    fontSize: 12,
-  },
-
-  loadErrorCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 11,
-    backgroundColor: "#FFF1F2",
-    borderRadius: 13,
-    padding: 13,
+    minHeight: 70,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
     marginBottom: 16,
   },
 
-  loadErrorContent: {
-    flex: 1,
-  },
-
-  loadErrorTitle: {
-    color: "#B91C1C",
+  loadingText: {
+    color: '#64748B',
     fontSize: 12,
-    fontWeight: "800",
-  },
-
-  loadErrorText: {
-    color: C.body,
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: 4,
-  },
-
-  retryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 7,
-    marginTop: 11,
-    minHeight: 30,
-  },
-
-  retryText: {
-    color: C.blue,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-
-  capacityInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    backgroundColor: "#E1F7F3",
-    borderRadius: 12,
-    marginTop: 2,
-  },
-
-  capacityText: {
-    flex: 1,
-    color: C.body,
-    fontSize: 11,
-    lineHeight: 18,
-  },
-
-  capacityStrong: {
-    color: C.cyan,
-    fontWeight: "800",
   },
 
   note: {
-    flexDirection: "row",
-    gap: 11,
-    backgroundColor: "#E8EFFF",
-    borderRadius: 15,
-    padding: 14,
-  },
-
-  noteIcon: {
-    width: 29,
-    alignItems: "center",
-    paddingTop: 1,
+    backgroundColor: '#F8FAFC',
+    padding: 11,
+    borderRadius: 9,
+    marginBottom: 16,
   },
 
   noteText: {
-    flex: 1,
-    color: C.body,
+    color: '#64748B',
+    fontSize: 11,
+    lineHeight: 17,
+  },
+
+  recommendButton: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: '#223F91',
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+
+  recommendButtonText: {
+    color: '#223F91',
     fontSize: 12,
-    lineHeight: 19,
+    fontWeight: '700',
   },
 
   submitButton: {
-    minHeight: 54,
-    backgroundColor: C.blue,
-    borderRadius: 15,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 17,
-    gap: 12,
-    shadowColor: C.blue,
-    shadowOffset: {
-      width: 0,
-      height: 5,
-    },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 3,
+    minHeight: 48,
+    backgroundColor: '#223F91',
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
   },
 
   submitText: {
-    color: C.white,
-    fontSize: 14,
-    fontWeight: "800",
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  submitIcon: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '600',
   },
 
   pressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }],
+    opacity: 0.8,
   },
 
   disabledButton: {
-    opacity: 0.55,
-    shadowOpacity: 0,
-    elevation: 0,
+    opacity: 0.6,
   },
 });
