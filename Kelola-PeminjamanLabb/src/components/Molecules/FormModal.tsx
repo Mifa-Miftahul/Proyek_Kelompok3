@@ -30,20 +30,6 @@ const C = {
   red: "#CE4653",
 };
 
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-
-import ActionButton from './ActionButton';
-
-const COLORS = {
-  navy: '#223F91',
-  white: '#FFFFFF',
-  text: '#1E293B',
-  muted: '#64748B',
-  border: '#E2E8F0',
-  background: '#F5F7FB',
-};
-
 type FormModalProps = {
   visible: boolean;
   title: string;
@@ -51,7 +37,6 @@ type FormModalProps = {
   submitLabel?: string;
   onClose: () => void;
   onSubmit?: () => void | Promise<void>;
-  onSubmit?: () => void;
   footer?: React.ReactNode;
   children: React.ReactNode;
   errorMessage?: string;
@@ -126,7 +111,6 @@ export default function FormModal({
     errorMessage || submitError;
 
   // ==================== RENDER ====================
-  const wide = useWindowDimensions().width >= 768;
 
   return (
     <Modal
@@ -151,18 +135,6 @@ export default function FormModal({
         <Pressable
           style={styles.backdrop}
           onPress={handleClose}
-      animationType={wide ? 'fade' : 'slide'}
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
-      <KeyboardAvoidingView
-        style={[styles.overlay, wide && styles.overlayWide]}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0}
-      >
-        <Pressable
-          style={styles.backdrop}
-          onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Tutup modal"
         />
@@ -175,9 +147,6 @@ export default function FormModal({
           ]}
         >
           {/* HEADER */}
-        <View
-          style={[styles.sheet, wide && styles.sheetWide]}
-        >
           <View style={styles.header}>
             <View style={styles.headerIcon}>
               <Ionicons
@@ -203,10 +172,6 @@ export default function FormModal({
                 >
                   {subtitle}
                 </Text>
-              <Text style={styles.title}>{title}</Text>
-
-              {!!subtitle && (
-                <Text style={styles.subtitle}>{subtitle}</Text>
               )}
             </View>
 
@@ -214,9 +179,6 @@ export default function FormModal({
               onPress={handleClose}
               disabled={submitting}
               hitSlop={10}
-              onPress={onClose}
-              hitSlop={10}
-              style={styles.closeButton}
               accessibilityRole="button"
               accessibilityLabel="Tutup form"
               style={({ pressed }) => [
@@ -228,7 +190,6 @@ export default function FormModal({
                 name="close"
                 size={20}
                 color={C.navy}
-                color={COLORS.muted}
               />
             </Pressable>
           </View>
@@ -239,7 +200,6 @@ export default function FormModal({
             contentContainerStyle={
               styles.bodyContent
             }
-            contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="always"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
@@ -314,13 +274,6 @@ export default function FormModal({
                   </Text>
                 </Pressable>
               </View>
-                <ActionButton
-                  label={submitLabel}
-                  icon="checkmark"
-                  onPress={() => onSubmit?.()}
-                  style={styles.footerButton}
-                />
-              </>
             )}
           </View>
         </View>
@@ -344,8 +297,6 @@ const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(15,23,42,0.55)",
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
     zIndex: 0,
   },
 
@@ -358,12 +309,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     overflow: "hidden",
-    maxHeight: '90%',
-    flexShrink: 1,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    overflow: 'hidden',
     zIndex: 1,
     elevation: 8,
   },
@@ -423,27 +368,6 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
 
-  headerText: {
-    flex: 1,
-  },
-  title: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  subtitle: {
-    color: '#DCE7FF',
-    fontSize: 10,
-    marginTop: 4,
-  },
-  closeButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.white,
-  },
   body: {
     flexGrow: 0,
     flexShrink: 1,
@@ -451,13 +375,6 @@ const styles = StyleSheet.create({
   },
 
   bodyContent: {
-  bodyContent: {
-    padding: 18,
-    paddingBottom: 12,
-  },
-  footer: {
-    flexDirection: 'row',
-    gap: 10,
     padding: 18,
     paddingBottom: 24,
   },
@@ -536,8 +453,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 18,
     fontWeight: "600",
-  },
-  footerButton: {
-    flex: 1,
   },
 });

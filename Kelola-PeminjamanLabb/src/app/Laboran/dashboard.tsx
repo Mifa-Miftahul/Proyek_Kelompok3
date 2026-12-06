@@ -505,8 +505,6 @@ export default function DashboardLaboran() {
   const [requests, setRequests] =
     useState<RequestItem[]>([]);
 
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [namaLaboran, setNamaLaboran] = useState('Laboran');
   const [selectedRequest, setSelectedRequest] =
     useState<RequestItem | null>(null);
 
@@ -598,14 +596,6 @@ export default function DashboardLaboran() {
             `Gagal membaca profil: ${profileError.message}`
           );
         }
-        const profile = await checkQuery<any>(
-          'Memeriksa profil laboran',
-          supabase
-            .from('users')
-            .select('id, nama, role, is_active')
-            .eq('id', user.id)
-            .maybeSingle()
-        );
 
         if (!profile) {
           throw new Error(
@@ -627,9 +617,6 @@ export default function DashboardLaboran() {
             "Akun bukan Laboran aktif."
           );
         }
-
-        setNamaLaboran(profile.nama || 'Laboran');
-      }
 
         // 3. AMBIL STATISTIK + PENGAJUAN
         const [
@@ -994,13 +981,6 @@ export default function DashboardLaboran() {
     >
       <StatusBar
         barStyle="dark-content"
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
-
-      <HeaderDashboard
-        greeting={`Halo, ${namaLaboran} 👋🏻`}
-        schoolName="SMK Islamic Center Cirebon"
-        onLogoutPress={() => setShowLogoutModal(true)}
       />
 
       <View style={styles.screen}>
@@ -1160,59 +1140,6 @@ export default function DashboardLaboran() {
                 <View style={styles.section}>
                   <View style={styles.sectionHeading}>
                     <View style={styles.sectionAccent} />
-                <Text style={styles.menuTitle}>
-                  Peminjaman
-                </Text>
-
-                <Text style={styles.menuDescription}>
-                  Kelola pengajuan peminjaman
-                </Text>
-              </Pressable>
-              <Pressable
-                style={styles.menuCard}
-                onPress={() =>
-                  router.push('/Laboran/atur-password' as never)
-                }
-              >
-                <View style={styles.menuIcon}>
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={25}
-                    color={COLORS.blue}
-                  />
-                </View>
-
-                <Text style={styles.menuTitle}>
-                  Atur Password NIP
-                </Text>
-
-                <Text style={styles.menuDescription}>
-                  Buat atau perbarui password login menggunakan NIP
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* PENGAJUAN TERBARU */}
-
-            <View style={styles.requestHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>
-                  Pengajuan Terbaru
-                </Text>
-
-                <Text style={styles.sectionSubtitle}>
-                  Daftar pengajuan peminjaman laboratorium
-                </Text>
-              </View>
-
-              <Pressable onPress={goToPeminjaman}>
-                <Text style={styles.seeAll}>
-                  Lihat Semua
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* KONDISI PENGAJUAN */}
 
                     <Text style={styles.sectionTitle}>
                       Ringkasan Laboratorium

@@ -9,7 +9,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { StyleSheet, Text, View } from "react-native";
 
 import { supabase } from "../../lib/supabase";
 import LoginButton from "../Molecules/LoginButton";
@@ -135,7 +134,6 @@ if (role !== "guru" && role !== "laboran") {
     setStatus("loading");
 
     try {
-      // Login menggunakan NIP melalui Edge Function.
       const { data: loginResponse, error: loginFunctionError } =
         await supabase.functions.invoke("login-with-nip", {
           body: {
@@ -154,30 +152,6 @@ if (role !== "guru" && role !== "laboran") {
           loginResponse?.message ||
             "NIP atau password salah. Periksa kembali lalu coba lagi."
         );
-        });
-
-      if (
-        loginFunctionError ||
-        loginResponse?.status !== "success" ||
-        !loginResponse?.data?.access_token ||
-        !loginResponse?.data?.refresh_token
-      ) {
-        setLoginError(
-          loginResponse?.message ||
-            "NIP atau password salah. Periksa kembali lalu coba lagi.",
-        );
-        return;
-      }
-
-      // Simpan session Supabase hasil autentikasi Edge Function.
-      const { data: authData, error: authError } =
-        await supabase.auth.setSession({
-          access_token: loginResponse.data.access_token,
-          refresh_token: loginResponse.data.refresh_token,
-        });
-
-      if (authError || !authData.user) {
-        setLoginError("Gagal membuat sesi login. Silakan coba lagi.");
         return;
       }
 
@@ -251,17 +225,6 @@ const handleGoogleLogin = async () => {
     // Pertahankan mekanisme auth session.
     const { data, error } =
       await supabase.auth.signInWithOAuth({
-  const handleGoogleLogin = async () => {
-    if (googleLoading || loading) return;
-
-    setLoginError("");
-    setGoogleLoading(true);
-
-    try {
-      const redirectTo = Linking.createURL("auth/callback");
-      console.log("Google OAuth redirect URI:", redirectTo);
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo,
@@ -279,10 +242,6 @@ const handleGoogleLogin = async () => {
 
     const result =
       await WebBrowser.openAuthSessionAsync(
-      if (error) throw error;
-      if (!data.url) throw new Error("URL login Google tidak tersedia.");
-
-      const result = await WebBrowser.openAuthSessionAsync(
         data.url,
         redirectTo
       );
@@ -349,67 +308,6 @@ const handleGoogleLogin = async () => {
   }
 };
 
-      if (result.type !== "success" || !result.url) {
-        if (result.type === "cancel") return;
-        throw new Error("Proses login Google dibatalkan atau gagal.");
-      }
-
-      const params = Linking.parse(result.url).queryParams ?? {};
-
-      if (params.error || params.error_description) {
-        throw new Error(
-          String(params.error_description || params.error)
-        );
-      }
-
-      const code = params.code;
-
-      if (typeof code !== "string") {
-        throw new Error("Authorization code tidak ditemukan.");
-      }
-
-      const { data: authData, error: authError } =
-        await supabase.auth.exchangeCodeForSession(code);
-
-      if (authError || !authData.user) {
-        throw authError || new Error("Autentikasi Google gagal.");
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from("users")
-        .select("id, nama, nip, role, is_active")
-        .eq("id", authData.user.id)
-        .single();
-
-      if (profileError || !profile) {
-        await supabase.auth.signOut();
-        throw new Error("Akun Google belum terhubung dengan akun SILAKOM.");
-      }
-
-      if (!profile.is_active) {
-        await supabase.auth.signOut();
-        throw new Error("Akun kamu sudah dinonaktifkan. Hubungi Laboran.");
-      }
-
-      const role = profile.role as Role;
-
-      if (role !== "guru" && role !== "laboran") {
-        await supabase.auth.signOut();
-        throw new Error("Role akun tidak valid.");
-      }
-
-      router.replace(HOME_ROUTE[role] as never);
-    } catch (error) {
-      console.error("Google login error:", error);
-      setLoginError(
-        error instanceof Error
-          ? error.message
-          : "Login Google gagal. Silakan coba lagi."
-      );
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
 
   return (
     <View style={styles.container}>
@@ -513,7 +411,6 @@ const handleGoogleLogin = async () => {
           disabled={busy || status === "success"}
         />
       </View>
-      <LoginButton onPress={handleLogin} loading={loading} />
 
       <View style={styles.divider}>
         <View style={styles.dividerLine} />
@@ -534,10 +431,6 @@ const handleGoogleLogin = async () => {
       <Text style={styles.footer}>
         Akses hanya untuk pengguna SILAKOM yang sudah terdaftar.
       </Text>
-      <GoogleLoginButton
-        onPress={handleGoogleLogin}
-        loading={googleLoading}
-      />
     </View>
   );
 }
@@ -604,23 +497,6 @@ const styles = StyleSheet.create({
   },
 
   errorBanner: {
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginVertical: 18,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#E2E8F0",
-  },
-  dividerText: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  loginError: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FEF2F2",

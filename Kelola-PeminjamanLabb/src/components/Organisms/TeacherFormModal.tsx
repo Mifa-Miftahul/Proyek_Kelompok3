@@ -55,9 +55,6 @@ const C = {
 };
 
 // ==================== MAIN MODAL ====================
-type Errors = Partial<
-  Record<"nama" | "nip" | "email" | "password", string>
->;
 
 export default function TeacherFormModal({
   visible,
@@ -110,7 +107,6 @@ export default function TeacherFormModal({
 
   const validate = () => {
     const next: Errors = {};
-    const normalizedEmail = email.trim().toLowerCase();
 
     const cleanName = nama.trim();
     const cleanNip = nip.trim();
@@ -150,10 +146,6 @@ export default function TeacherFormModal({
       )
     ) {
       next.nip = "NIP sudah terdaftar.";
-    if (!nama.trim()) {
-      next.nama = "Nama guru wajib diisi";
-    } else if (nama.trim().length < 2 || nama.trim().length > 100) {
-      next.nama = "Nama harus terdiri dari 2 sampai 100 karakter";
     }
 
     // EMAIL
@@ -197,26 +189,6 @@ export default function TeacherFormModal({
     ) {
       next.password =
         "Password maksimal 128 karakter.";
-    if (!normalizedEmail) {
-      next.email = "Email wajib diisi";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      next.email = "Format email tidak valid";
-    } else if (
-      allTeachers.some(
-        (item) =>
-          item.id !== initial?.id &&
-          item.email?.toLowerCase() === normalizedEmail,
-      )
-    ) {
-      next.email = "Email sudah terdaftar";
-    }
-
-    if (mode === "add" && !password) {
-      next.password = "Password wajib diisi";
-    } else if (password && password.length < 8) {
-      next.password = "Password minimal 8 karakter";
-    } else if (password.length > 128) {
-      next.password = "Password maksimal 128 karakter";
     }
 
     setErrors(next);
@@ -261,9 +233,6 @@ export default function TeacherFormModal({
           ? "Simpan Akun"
           : "Simpan Perubahan"
       }
-      title={mode === "add" ? "Tambah Akun Guru" : "Edit Akun Guru"}
-      subtitle="Nama, NIP, email, dan password"
-      submitLabel={mode === "add" ? "Simpan Akun" : "Simpan Perubahan"}
       onClose={onClose}
       onSubmit={handleSubmit}
       errorMessage={firstError}
@@ -321,27 +290,11 @@ export default function TeacherFormModal({
             ? "Password"
             : "Password Baru (Opsional)"
         }
-        label="Email Google"
-        icon="mail-outline"
-        placeholder="nama@gmail.com"
-        value={email}
-        onChangeText={(v) => {
-          setEmail(v);
-          clearError("email");
-        }}
-        error={errors.email}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-
-      <FormField
-        label="Password"
         icon="lock-closed-outline"
         placeholder={
           mode === "add"
             ? "Minimal 8 karakter"
             : "Kosongkan jika tidak diubah"
-            : "Kosongkan jika tidak ingin mengubah"
         }
         value={password}
         onChangeText={(value) => {
