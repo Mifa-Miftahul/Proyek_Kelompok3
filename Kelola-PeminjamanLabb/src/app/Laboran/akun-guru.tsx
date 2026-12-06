@@ -66,6 +66,12 @@ const FILTERS: AccountFilter[] = [
   "Aktif",
   "Nonaktif",
 ];
+      const { data, error } = await supabase
+        .from("users")
+        .select("id, nama, nip, email")
+        .eq("role", "guru")
+        .eq("is_active", true)
+        .order("nama", { ascending: true });
 
 // ==================== HELPERS ====================
 
@@ -96,6 +102,19 @@ async function getEdgeErrorMessage(
       context?: {
         json?: () => Promise<unknown>;
       };
+      const teacherData: Teacher[] = (data ?? []).map((item) => ({
+        id: item.id,
+        nama: item.nama,
+        nip: item.nip,
+        email: item.email,
+      }));
+
+      setTeachers(teacherData);
+    } catch (error) {
+      console.error("Terjadi kesalahan:", error);
+      toast.show("Terjadi kesalahan saat mengambil data Guru");
+    } finally {
+      setLoading(false);
     }
   )?.context;
 
@@ -167,6 +186,17 @@ function StatCard({
     </View>
   );
 }
+        const { data, error } = await supabase.functions.invoke(
+          "create-teacher",
+          {
+            body: {
+              nama: input.nama.trim(),
+              nip: input.nip.trim(),
+              email: input.email.trim().toLowerCase(),
+              password: input.password,
+            },
+          },
+        );
 
 // ==================== TEACHER CARD ====================
 
@@ -484,6 +514,13 @@ export default function KelolaAkunGuruScreen() {
             event: "*",
             schema: "public",
             table: "users",
+            body: {
+              id: editing.id,
+              nama: input.nama.trim(),
+              nip: input.nip.trim(),
+              email: input.email.trim().toLowerCase(),
+              password: input.password,
+            },
           },
           () => fetchTeachers(true)
         )
