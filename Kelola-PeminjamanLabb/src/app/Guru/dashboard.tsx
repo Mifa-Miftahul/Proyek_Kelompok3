@@ -195,11 +195,30 @@ export default function DashboardScreen() {
           ? error.message
           : "Terjadi kesalahan saat mengambil data.";
 
-      // Tampilkan penyebab sebenarnya.
-      setErrorMessage(message);
+      // Sesi atau akun tidak valid: keluarkan pengguna.
+      const authenticationError = [
+        "Sesi login tidak ditemukan. Silakan login kembali.",
+        "Akun Guru tidak ditemukan atau tidak aktif.",
+      ].includes(message);
 
-      // Hindari menampilkan statistik lama
-      // sebagai data yang masih valid.
+      if (authenticationError) {
+        setTeacherName("Guru");
+        setRequests([]);
+        setLaboratoryCount(0);
+        setErrorMessage("");
+
+        try {
+          await supabase.auth.signOut();
+        } catch (signOutError) {
+          console.warn("Gagal membersihkan sesi Guru:", signOutError);
+        }
+
+        router.replace("/login" as never);
+        return;
+      }
+
+      // Error jaringan/database tetap ditampilkan.
+      setErrorMessage(message);
       setTeacherName("Guru");
       setRequests([]);
       setLaboratoryCount(0);
@@ -341,7 +360,7 @@ export default function DashboardScreen() {
       setSelected(null);
       setErrorMessage("");
 
-      router.replace("/" as never);
+      router.replace("/login" as never);
     } catch (error: unknown) {
       console.error("Gagal logout:", error);
 
