@@ -1364,7 +1364,6 @@ const styles = StyleSheet.create({
 
   // HISTORY CARD
   historyCard: {
-    height: "100%",
     backgroundColor: C.white,
     borderRadius: 19,
     padding: 16,
