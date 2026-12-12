@@ -277,12 +277,14 @@ export default function JadwalLabScreen() {
         const labId = Number(lab.id);
 
         if (!Number.isFinite(labId)) {
-          throw new Error(
-            "ID laboratorium tidak valid."
-          );
+          throw new Error("ID laboratorium tidak valid.");
         }
 
-        const { data, error } = await supabase
+        // Ambil jadwal reguler dari jadwal_lab.
+        const {
+          data: scheduleData,
+          error: scheduleError,
+        } = await supabase
           .from("jadwal_lab")
           .select(`
             id_jadwal,
@@ -297,39 +299,83 @@ export default function JadwalLabScreen() {
             status
           `)
           .eq("id_lab", labId)
-          .order("tanggal", {
-            ascending: true,
-          })
-          .order("jam_mulai", {
-            ascending: true,
-          });
+          .order("tanggal", { ascending: true })
+          .order("jam_mulai", { ascending: true });
+
+        if (scheduleError) throw scheduleError;
+
+        // Ambil peminjaman yang sudah disetujui melalui RPC.
+        const {
+          data: approvedData,
+          error: approvedError,
+        } = await supabase.rpc("get_jadwal_lab_guru", {
+          p_id_lab: labId,
+        });
+
+        if (approvedError) throw approvedError;
 
         if (requestId !== scheduleRequestId.current) {
           return;
         }
 
-        if (error) throw error;
+        const formatTime = (time: string) =>
+          String(time).slice(0, 5).replace(":", ".");
 
-        const mapped: LabSchedule[] = (
-          data ?? []
-        ).map((item) => {
-          const [year, month, day] =
-            String(item.tanggal).split("-");
+        const getDateParts = (dateValue: string) => {
+          const [year, month, day] = String(dateValue).split("-");
+          return { year, month, day };
+        };
 
-          const date =
+        const formatDate = (dateValue: string) => {
+          const { year, month, day } = getDateParts(dateValue);
+
+          return (
             `${Number(day)} ` +
             `${MONTHS[Number(month) - 1]} ` +
-            `${year}`;
+            `${year}`
+          );
+        };
 
-          const formatTime = (time: string) =>
-            String(time)
-              .slice(0, 5)
-              .replace(":", ".");
+        const getDayName = (dateValue: string) => {
+          const { year, month, day } = getDateParts(dateValue);
+          const date = new Date(
+            Number(year),
+            Number(month) - 1,
+            Number(day)
+          );
 
-          return {
+          return [
+            "Minggu",
+            "Senin",
+            "Selasa",
+            "Rabu",
+            "Kamis",
+            "Jumat",
+            "Sabtu",
+          ][date.getDay()];
+        };
+
+        type ApprovedBooking = {
+          id_peminjaman: number;
+          id_lab: number;
+          tanggal: string;
+          jam_mulai: string;
+          jam_selesai: string;
+          mata_pelajaran: string;
+          nama_guru: string;
+          kelas: string;
+          status: string;
+        };
+
+        const regularRows = scheduleData ?? [];
+        const approvedRows: ApprovedBooking[] =
+          (approvedData ?? []) as ApprovedBooking[];
+
+        const regularMapped: LabSchedule[] = regularRows.map(
+          (item) => ({
             id: String(item.id_jadwal),
             day: item.hari,
-            date,
+            date: formatDate(String(item.tanggal)),
             time:
               `${formatTime(item.jam_mulai)} - ` +
               `${formatTime(item.jam_selesai)}`,
@@ -337,7 +383,88 @@ export default function JadwalLabScreen() {
             teacher: item.nama_guru,
             className: item.kelas,
             status: item.status as LabStatus,
+          })
+        );
+
+        // Hindari duplikasi jika jadwal yang sama sudah tercatat
+        // di jadwal_lab dan peminjaman.
+        const makeKey = (
+          date: string,
+          start: string,
+          end: string,
+          subject: string,
+          teacher: string,
+          className: string
+        ) =>
+          [
+            date,
+            String(start).slice(0, 5),
+            String(end).slice(0, 5),
+            subject,
+            teacher,
+            className,
+          ].join("|");
+
+        const regularKeys = new Set(
+          regularRows.map((item) =>
+            makeKey(
+              String(item.tanggal),
+              String(item.jam_mulai),
+              String(item.jam_selesai),
+              item.mata_pelajaran,
+              item.nama_guru,
+              item.kelas
+            )
+          )
+        );
+
+        const approvedMapped: LabSchedule[] = approvedRows
+          .filter((item) => {
+            const key = makeKey(
+              String(item.tanggal),
+              String(item.jam_mulai),
+              String(item.jam_selesai),
+              item.mata_pelajaran,
+              item.nama_guru,
+              item.kelas
+            );
+
+            return !regularKeys.has(key);
+          })
+          .map((item) => ({
+            id: `peminjaman-${item.id_peminjaman}`,
+            day: getDayName(String(item.tanggal)),
+            date: formatDate(String(item.tanggal)),
+            time:
+              `${formatTime(item.jam_mulai)} - ` +
+              `${formatTime(item.jam_selesai)}`,
+            subject: item.mata_pelajaran,
+            teacher: item.nama_guru,
+            className: item.kelas,
+            status: "Terjadwal",
+          }));
+
+        const mapped = [
+          ...regularMapped,
+          ...approvedMapped,
+        ].sort((a, b) => {
+          const toSortableDate = (value: string) => {
+            const [day, monthName, year] = value.split(" ");
+            const month = MONTHS.indexOf(monthName) + 1;
+
+            return (
+              `${year}-${String(month).padStart(2, "0")}-` +
+              `${day.padStart(2, "0")}`
+            );
           };
+
+          const dateCompare = toSortableDate(a.date).localeCompare(
+            toSortableDate(b.date)
+          );
+
+          if (dateCompare !== 0) return dateCompare;
+
+          return a.time.localeCompare(b.time);
         });
 
         setLabSchedules((previous) => ({
@@ -351,10 +478,7 @@ export default function JadwalLabScreen() {
           return;
         }
 
-        console.error(
-          "Gagal mengambil jadwal:",
-          error
-        );
+        console.error("Gagal mengambil jadwal:", error);
 
         setErrorMessage(
           "Jadwal laboratorium gagal dimuat. Coba tarik ke bawah untuk memperbarui."

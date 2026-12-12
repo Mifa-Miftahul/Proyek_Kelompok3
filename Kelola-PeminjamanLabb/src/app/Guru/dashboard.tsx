@@ -1,11 +1,4 @@
-
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   ActivityIndicator,
@@ -16,7 +9,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -25,15 +17,11 @@ import {
   View,
 } from "react-native";
 
-import {
-  Ionicons,
-  MaterialCommunityIcons,
-} from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  useFocusEffect,
-  useRouter,
-} from "expo-router";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+
+import { useFocusEffect, useRouter } from "expo-router";
 
 import EmptyState from "../../components/Molecules/EmptyState";
 import HeaderDashboard from "../../components/Molecules/HeaderDashboard";
@@ -115,32 +103,23 @@ export default function DashboardScreen() {
 
   // ==================== STATES ====================
 
-  const [teacherName, setTeacherName] =
-    useState("Guru");
+  const [teacherName, setTeacherName] = useState("Guru");
 
-  const [requests, setRequests] =
-    useState<GuruRequest[]>([]);
+  const [requests, setRequests] = useState<GuruRequest[]>([]);
 
-  const [laboratoryCount, setLaboratoryCount] =
-    useState(0);
+  const [laboratoryCount, setLaboratoryCount] = useState(0);
 
-  const [selected, setSelected] =
-    useState<GuruRequest | null>(null);
+  const [selected, setSelected] = useState<GuruRequest | null>(null);
 
-  const [showLogoutModal, setShowLogoutModal] =
-    useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const [loggingOut, setLoggingOut] =
-    useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [refreshing, setRefreshing] =
-    useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [errorMessage, setErrorMessage] =
-    useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Mencegah hasil request lama
   // menimpa hasil request terbaru.
@@ -148,13 +127,9 @@ export default function DashboardScreen() {
 
   // ==================== ANIMATION ====================
 
-  const opacity = useRef(
-    new Animated.Value(0)
-  ).current;
+  const opacity = useRef(new Animated.Value(0)).current;
 
-  const translateY = useRef(
-    new Animated.Value(18)
-  ).current;
+  const translateY = useRef(new Animated.Value(18)).current;
 
   useEffect(() => {
     const entrance = Animated.parallel([
@@ -180,84 +155,61 @@ export default function DashboardScreen() {
 
   // ==================== LOAD DATA ====================
 
-  const load = useCallback(
-    async (silent = false) => {
-      const currentSequence =
-        ++loadSequence.current;
+  const load = useCallback(async (silent = false) => {
+    const currentSequence = ++loadSequence.current;
 
-      try {
-        if (!silent) {
-          setLoading(true);
-        }
-
-        setErrorMessage("");
-
-        // Menggunakan data asli Supabase.
-        const result = await fetchGuruRequests();
-
-        if (
-          currentSequence !==
-          loadSequence.current
-        ) {
-          return;
-        }
-
-        setTeacherName(result.teacherName);
-        setRequests(result.requests);
-        setLaboratoryCount(
-          result.laboratoryCount
-        );
-
-        setErrorMessage("");
-
-        console.log(
-          "Dashboard Guru berhasil dimuat:",
-          {
-            teacherName: result.teacherName,
-            totalRequests:
-              result.requests.length,
-            laboratoryCount:
-              result.laboratoryCount,
-          }
-        );
-      } catch (error: unknown) {
-        if (
-          currentSequence !==
-          loadSequence.current
-        ) {
-          return;
-        }
-
-        console.error(
-          "Gagal memuat dashboard Guru:",
-          error
-        );
-
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Terjadi kesalahan saat mengambil data.";
-
-        // Tampilkan penyebab sebenarnya.
-        setErrorMessage(message);
-
-        // Hindari menampilkan statistik lama
-        // sebagai data yang masih valid.
-        setTeacherName("Guru");
-        setRequests([]);
-        setLaboratoryCount(0);
-      } finally {
-        if (
-          currentSequence ===
-          loadSequence.current
-        ) {
-          setLoading(false);
-          setRefreshing(false);
-        }
+    try {
+      if (!silent) {
+        setLoading(true);
       }
-    },
-    []
-  );
+
+      setErrorMessage("");
+
+      // Menggunakan data asli Supabase.
+      const result = await fetchGuruRequests();
+
+      if (currentSequence !== loadSequence.current) {
+        return;
+      }
+
+      setTeacherName(result.teacherName);
+      setRequests(result.requests);
+      setLaboratoryCount(result.laboratoryCount);
+
+      setErrorMessage("");
+
+      console.log("Dashboard Guru berhasil dimuat:", {
+        teacherName: result.teacherName,
+        totalRequests: result.requests.length,
+        laboratoryCount: result.laboratoryCount,
+      });
+    } catch (error: unknown) {
+      if (currentSequence !== loadSequence.current) {
+        return;
+      }
+
+      console.error("Gagal memuat dashboard Guru:", error);
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat mengambil data.";
+
+      // Tampilkan penyebab sebenarnya.
+      setErrorMessage(message);
+
+      // Hindari menampilkan statistik lama
+      // sebagai data yang masih valid.
+      setTeacherName("Guru");
+      setRequests([]);
+      setLaboratoryCount(0);
+    } finally {
+      if (currentSequence === loadSequence.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -266,7 +218,7 @@ export default function DashboardScreen() {
       return () => {
         loadSequence.current += 1;
       };
-    }, [load])
+    }, [load]),
   );
 
   // ==================== REFRESH ====================
@@ -285,59 +237,41 @@ export default function DashboardScreen() {
 
     const todayKey = toDateKey(now);
 
-    const nowKey =
-      `${todayKey} ${toTimeKey(now)}`;
+    const nowKey = `${todayKey} ${toTimeKey(now)}`;
 
-    const pending = requests.filter(
-      (item) =>
-        item.bookingStatus === "Pending"
-    );
+    const pending = requests.filter((item) => item.bookingStatus === "Pending");
 
     const approved = requests.filter(
-      (item) =>
-        item.bookingStatus === "Disetujui"
+      (item) => item.bookingStatus === "Disetujui",
     );
 
     const rejected = requests.filter(
-      (item) =>
-        item.bookingStatus === "Ditolak"
+      (item) => item.bookingStatus === "Ditolak",
     );
 
-    const createdToday = requests.filter(
-      (item) => {
-        const created = new Date(
-          item.createdAt
-        );
+    const createdToday = requests.filter((item) => {
+      const created = new Date(item.createdAt);
 
-        return (
-          !Number.isNaN(created.getTime()) &&
-          toDateKey(created) === todayKey
-        );
-      }
-    );
+      return (
+        !Number.isNaN(created.getTime()) && toDateKey(created) === todayKey
+      );
+    });
 
-    const createdTodayIds = new Set(
-      createdToday.map((item) => item.id)
-    );
+    const createdTodayIds = new Set(createdToday.map((item) => item.id));
 
-    const history = requests.filter(
-      (item) =>
-        !createdTodayIds.has(item.id)
-    );
+    const history = requests.filter((item) => !createdTodayIds.has(item.id));
 
     const upcoming =
       requests
         .filter(
           (item) =>
             item.bookingStatus !== "Ditolak" &&
-            `${item.dateRaw} ${item.endTime}` >=
-              nowKey
+            `${item.dateRaw} ${item.endTime}` >= nowKey,
         )
         .sort((a, b) =>
-          `${a.dateRaw} ${a.startTime}`
-            .localeCompare(
-              `${b.dateRaw} ${b.startTime}`
-            )
+          `${a.dateRaw} ${a.startTime}`.localeCompare(
+            `${b.dateRaw} ${b.startTime}`,
+          ),
         )[0] ?? null;
 
     return {
@@ -350,25 +284,15 @@ export default function DashboardScreen() {
     };
   }, [requests]);
 
-  const historyPreview =
-    summary.history.slice(
-      0,
-      HISTORY_PREVIEW_LIMIT
-    );
+  const historyPreview = summary.history.slice(0, HISTORY_PREVIEW_LIMIT);
 
   // ==================== NAVIGATION ====================
 
-  const goTo = (
-    screen: string,
-    params: Record<string, string> = {}
-  ) => {
+  const goTo = (screen: string, params: Record<string, string> = {}) => {
     const path = ROUTES[screen];
 
     if (!path) {
-      Alert.alert(
-        "Halaman belum tersedia",
-        "Rute halaman belum ditentukan."
-      );
+      Alert.alert("Halaman belum tersedia", "Rute halaman belum ditentukan.");
       return;
     }
 
@@ -383,12 +307,8 @@ export default function DashboardScreen() {
     });
   };
 
-  const openRequest = (
-    item: { id: string }
-  ) => {
-    const full = requests.find(
-      (request) => request.id === item.id
-    );
+  const openRequest = (item: { id: string }) => {
+    const full = requests.find((request) => request.id === item.id);
 
     if (full) {
       setSelected(full);
@@ -396,10 +316,7 @@ export default function DashboardScreen() {
   };
 
   const openHistory = (filter?: string) => {
-    goTo(
-      "RiwayatPengajuan",
-      filter ? { filter } : {}
-    );
+    goTo("RiwayatPengajuan", filter ? { filter } : {});
   };
 
   // ==================== LOGOUT ====================
@@ -410,8 +327,7 @@ export default function DashboardScreen() {
     try {
       setLoggingOut(true);
 
-      const { error } =
-        await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
 
       if (error) {
         throw error;
@@ -427,28 +343,17 @@ export default function DashboardScreen() {
 
       router.replace("/" as never);
     } catch (error: unknown) {
-      console.error(
-        "Gagal logout:",
-        error
-      );
+      console.error("Gagal logout:", error);
 
       const message =
         error instanceof Error
           ? error.message
           : "Tidak dapat keluar dari akun.";
 
-      if (
-        Platform.OS === "web" &&
-        typeof window !== "undefined"
-      ) {
-        window.alert(
-          `Logout Gagal\n\n${message}`
-        );
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        window.alert(`Logout Gagal\n\n${message}`);
       } else {
-        Alert.alert(
-          "Logout Gagal",
-          message
-        );
+        Alert.alert("Logout Gagal", message);
       }
     } finally {
       setLoggingOut(false);
@@ -458,35 +363,25 @@ export default function DashboardScreen() {
   // ==================== RENDER ====================
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        barStyle="dark-content"
-      />
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={["top", "left", "right", "bottom"]}
+    >
+      <StatusBar barStyle="dark-content" />
 
       <View style={styles.screen}>
-        <View
-          style={[
-            styles.page,
-            wide && styles.pageWide,
-          ]}
-        >
+        <View style={[styles.page, wide && styles.pageWide]}>
           {/* HEADER */}
           <HeaderDashboard
             greeting={`Halo, ${teacherName} 👋🏻`}
-            onLogoutPress={() =>
-              setShowLogoutModal(true)
-            }
+            onLogoutPress={() => setShowLogoutModal(true)}
           />
 
           {/* SCROLL CONTENT */}
           <ScrollView
             style={styles.scroll}
-            contentContainerStyle={
-              styles.content
-            }
-            showsVerticalScrollIndicator={
-              false
-            }
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -499,16 +394,9 @@ export default function DashboardScreen() {
             {loading ? (
               // ================= LOADING =================
               <View style={styles.loading}>
-                <ActivityIndicator
-                  size="large"
-                  color={C.blue}
-                />
+                <ActivityIndicator size="large" color={C.blue} />
 
-                <Text
-                  style={styles.loadingText}
-                >
-                  Memuat dashboard...
-                </Text>
+                <Text style={styles.loadingText}>Memuat dashboard...</Text>
               </View>
             ) : errorMessage ? (
               // ================= ERROR =================
@@ -521,38 +409,21 @@ export default function DashboardScreen() {
                   />
                 </View>
 
-                <Text
-                  style={styles.errorTitle}
-                >
-                  Dashboard Gagal Dimuat
-                </Text>
+                <Text style={styles.errorTitle}>Dashboard Gagal Dimuat</Text>
 
-                <Text
-                  style={styles.errorDescription}
-                >
-                  {errorMessage}
-                </Text>
+                <Text style={styles.errorDescription}>{errorMessage}</Text>
 
                 <Pressable
                   onPress={() => load()}
                   accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.retryButton,
-                    pressed &&
-                      styles.pressed,
+                    pressed && styles.pressed,
                   ]}
                 >
-                  <Ionicons
-                    name="refresh-outline"
-                    size={18}
-                    color={C.white}
-                  />
+                  <Ionicons name="refresh-outline" size={18} color={C.white} />
 
-                  <Text
-                    style={styles.retryText}
-                  >
-                    Coba Lagi
-                  </Text>
+                  <Text style={styles.retryText}>Coba Lagi</Text>
                 </Pressable>
               </View>
             ) : (
@@ -560,49 +431,27 @@ export default function DashboardScreen() {
               <Animated.View
                 style={{
                   opacity,
-                  transform: [
-                    { translateY },
-                  ],
+                  transform: [{ translateY }],
                 }}
               >
                 {/* PEMINJAMAN TERDEKAT */}
                 <View style={styles.hero}>
-                  <View
-                    style={
-                      styles.heroDecorationOne
-                    }
-                  />
+                  <View style={styles.heroDecorationOne} />
 
-                  <View
-                    style={
-                      styles.heroDecorationTwo
-                    }
-                  />
+                  <View style={styles.heroDecorationTwo} />
 
                   <View style={styles.heroTop}>
-                    <View
-                      style={styles.heroHeading}
-                    >
-                      <Text
-                        style={
-                          styles.heroEyebrow
-                        }
-                      >
+                    <View style={styles.heroHeading}>
+                      <Text style={styles.heroEyebrow}>
                         PEMINJAMAN TERDEKAT
                       </Text>
 
-                      <Text
-                        style={
-                          styles.heroSubtitle
-                        }
-                      >
+                      <Text style={styles.heroSubtitle}>
                         Aktivitas laboratoriummu
                       </Text>
                     </View>
 
-                    <View
-                      style={styles.heroCalendar}
-                    >
+                    <View style={styles.heroCalendar}>
                       <Ionicons
                         name="calendar-outline"
                         size={23}
@@ -613,171 +462,82 @@ export default function DashboardScreen() {
 
                   {summary.upcoming ? (
                     <Pressable
-                      onPress={() =>
-                        openRequest(
-                          summary.upcoming!
-                        )
-                      }
+                      onPress={() => openRequest(summary.upcoming!)}
                       accessibilityRole="button"
-                      accessibilityLabel={
-                        `Lihat detail ${summary.upcoming.lab}`
-                      }
+                      accessibilityLabel={`Lihat detail ${summary.upcoming.lab}`}
                       style={({ pressed }) => [
                         styles.heroInteractive,
-                        pressed &&
-                          styles.heroPressed,
+                        pressed && styles.heroPressed,
                       ]}
                     >
-                      <View
-                        style={styles.heroLabRow}
-                      >
-                        <View
-                          style={
-                            styles.heroLabIcon
-                          }
-                        >
+                      <View style={styles.heroLabRow}>
+                        <View style={styles.heroLabIcon}>
                           <MaterialCommunityIcons
-                            name={
-                              summary.upcoming
-                                .icon
-                            }
+                            name={summary.upcoming.icon}
                             size={25}
                             color={C.white}
                           />
                         </View>
 
-                        <View
-                          style={
-                            styles.heroLabInfo
-                          }
-                        >
-                          <Text
-                            style={
-                              styles.heroLabTitle
-                            }
-                            numberOfLines={2}
-                          >
-                            {
-                              summary.upcoming
-                                .lab
-                            }
+                        <View style={styles.heroLabInfo}>
+                          <Text style={styles.heroLabTitle} numberOfLines={2}>
+                            {summary.upcoming.lab}
                           </Text>
 
-                          <Text
-                            style={
-                              styles.heroRoom
-                            }
-                          >
-                            {
-                              summary.upcoming
-                                .labRoom
-                            }
+                          <Text style={styles.heroRoom}>
+                            {summary.upcoming.labRoom}
                           </Text>
                         </View>
                       </View>
 
-                      <View
-                        style={
-                          styles.heroStatus
-                        }
-                      >
+                      <View style={styles.heroStatus}>
                         <StatusBadgeDashboard
-                          status={
-                            summary.upcoming
-                              .status
-                          }
+                          status={summary.upcoming.status}
                         />
                       </View>
 
-                      <View
-                        style={
-                          styles.heroDivider
-                        }
-                      />
+                      <View style={styles.heroDivider} />
 
-                      <View
-                        style={styles.heroMeta}
-                      >
-                        <View
-                          style={
-                            styles.heroMetaRow
-                          }
-                        >
+                      <View style={styles.heroMeta}>
+                        <View style={styles.heroMetaRow}>
                           <Ionicons
                             name="calendar-outline"
                             size={17}
                             color="#BFD7FF"
                           />
 
-                          <Text
-                            style={
-                              styles.heroMetaText
-                            }
-                          >
-                            {
-                              summary.upcoming
-                                .date
-                            }
+                          <Text style={styles.heroMetaText}>
+                            {summary.upcoming.date}
                           </Text>
                         </View>
 
-                        <View
-                          style={
-                            styles.heroMetaRow
-                          }
-                        >
+                        <View style={styles.heroMetaRow}>
                           <Ionicons
                             name="time-outline"
                             size={17}
                             color="#BFD7FF"
                           />
 
-                          <Text
-                            style={
-                              styles.heroMetaText
-                            }
-                          >
-                            {
-                              summary.upcoming
-                                .time
-                            }
+                          <Text style={styles.heroMetaText}>
+                            {summary.upcoming.time}
                           </Text>
                         </View>
 
-                        <View
-                          style={
-                            styles.heroMetaRow
-                          }
-                        >
+                        <View style={styles.heroMetaRow}>
                           <Ionicons
                             name="people-outline"
                             size={17}
                             color="#BFD7FF"
                           />
 
-                          <Text
-                            style={
-                              styles.heroMetaText
-                            }
-                          >
-                            {
-                              summary.upcoming
-                                .className
-                            }
+                          <Text style={styles.heroMetaText}>
+                            {summary.upcoming.className}
                           </Text>
                         </View>
                       </View>
 
-                      <View
-                        style={
-                          styles.heroAction
-                        }
-                      >
-                        <Text
-                          style={
-                            styles.heroActionText
-                          }
-                        >
+                      <View style={styles.heroAction}>
+                        <Text style={styles.heroActionText}>
                           Lihat detail peminjaman
                         </Text>
 
@@ -789,44 +549,23 @@ export default function DashboardScreen() {
                       </View>
                     </Pressable>
                   ) : (
-                    <View
-                      style={styles.heroEmpty}
-                    >
-                      <Text
-                        style={
-                          styles.heroEmptyTitle
-                        }
-                      >
+                    <View style={styles.heroEmpty}>
+                      <Text style={styles.heroEmptyTitle}>
                         Belum ada jadwal mendatang
                       </Text>
 
-                      <Text
-                        style={
-                          styles.heroEmptyDescription
-                        }
-                      >
-                        Mulai ajukan peminjaman
-                        untuk kegiatan
-                        pembelajaranmu.
+                      <Text style={styles.heroEmptyDescription}>
+                        Mulai ajukan peminjaman untuk kegiatan pembelajaranmu.
                       </Text>
 
                       <Pressable
-                        onPress={() =>
-                          goTo(
-                            "BuatPeminjaman"
-                          )
-                        }
+                        onPress={() => goTo("BuatPeminjaman")}
                         style={({ pressed }) => [
                           styles.heroAction,
-                          pressed &&
-                            styles.heroPressed,
+                          pressed && styles.heroPressed,
                         ]}
                       >
-                        <Text
-                          style={
-                            styles.heroActionText
-                          }
-                        >
+                        <Text style={styles.heroActionText}>
                           Buat peminjaman
                         </Text>
 
@@ -842,116 +581,66 @@ export default function DashboardScreen() {
 
                 {/* AKSES CEPAT */}
                 <View style={styles.section}>
-                  <Text
-                    style={
-                      styles.sectionTitle
-                    }
-                  >
-                    Akses cepat
+                  <Text style={styles.sectionTitle}>Akses cepat</Text>
+
+                  <Text style={styles.sectionDescription}>
+                    Pilih layanan yang ingin kamu gunakan.
                   </Text>
 
-                  <Text
-                    style={
-                      styles.sectionDescription
-                    }
-                  >
-                    Pilih layanan yang ingin
-                    kamu gunakan.
-                  </Text>
-
-                  <View
-                    style={styles.quickRow}
-                  >
-                    {QUICK_ACTIONS.map(
-                      (action) => (
-                        <Pressable
-                          key={action.route}
-                          onPress={() =>
-                            goTo(action.route)
-                          }
-                          accessibilityRole="button"
-                          accessibilityLabel={
-                            action.label
-                          }
-                          style={({
-                            pressed,
-                          }) => [
-                            styles.quickCard,
-                            pressed &&
-                              styles.quickPressed,
+                  <View style={styles.quickRow}>
+                    {QUICK_ACTIONS.map((action) => (
+                      <Pressable
+                        key={action.route}
+                        onPress={() => goTo(action.route)}
+                        accessibilityRole="button"
+                        accessibilityLabel={action.label}
+                        style={({ pressed }) => [
+                          styles.quickCard,
+                          pressed && styles.quickPressed,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.quickIcon,
+                            {
+                              backgroundColor: action.background,
+                            },
                           ]}
                         >
-                          <View
-                            style={[
-                              styles.quickIcon,
-                              {
-                                backgroundColor:
-                                  action.background,
-                              },
-                            ]}
-                          >
-                            <MaterialCommunityIcons
-                              name={
-                                action.icon
-                              }
-                              size={25}
-                              color={
-                                action.foreground
-                              }
-                            />
-                          </View>
-
-                          <Text
-                            style={
-                              styles.quickText
-                            }
-                          >
-                            {action.label}
-                          </Text>
-
-                          <Ionicons
-                            name="arrow-forward"
-                            size={14}
-                            color={
-                              action.foreground
-                            }
+                          <MaterialCommunityIcons
+                            name={action.icon}
+                            size={25}
+                            color={action.foreground}
                           />
-                        </Pressable>
-                      )
-                    )}
+                        </View>
+
+                        <Text style={styles.quickText}>{action.label}</Text>
+
+                        <Ionicons
+                          name="arrow-forward"
+                          size={14}
+                          color={action.foreground}
+                        />
+                      </Pressable>
+                    ))}
                   </View>
                 </View>
 
                 {/* RINGKASAN */}
                 <View style={styles.section}>
-                  <Text
-                    style={
-                      styles.sectionTitle
-                    }
-                  >
-                    Ringkasan pengajuan
+                  <Text style={styles.sectionTitle}>Ringkasan pengajuan</Text>
+
+                  <Text style={styles.sectionDescription}>
+                    Pantau perkembangan peminjamanmu.
                   </Text>
 
-                  <Text
-                    style={
-                      styles.sectionDescription
-                    }
-                  >
-                    Pantau perkembangan
-                    peminjamanmu.
-                  </Text>
-
-                  <View
-                    style={styles.statGrid}
-                  >
+                  <View style={styles.statGrid}>
                     <StatTile
                       icon="clipboard-clock-outline"
                       value={summary.pending}
                       label="Pengajuan Pending"
                       tone="yellow"
-                      onPress={() =>
-                        openHistory("Pending")
-                      }
+                      onPress={() => openHistory("Pending")}
                     />
 
                     <StatTile
@@ -959,11 +648,7 @@ export default function DashboardScreen() {
                       value={summary.approved}
                       label="Pengajuan Disetujui"
                       tone="green"
-                      onPress={() =>
-                        openHistory(
-                          "Disetujui"
-                        )
-                      }
+                      onPress={() => openHistory("Disetujui")}
                     />
 
                     <StatTile
@@ -971,9 +656,7 @@ export default function DashboardScreen() {
                       value={summary.rejected}
                       label="Pengajuan Ditolak"
                       tone="red"
-                      onPress={() =>
-                        openHistory("Ditolak")
-                      }
+                      onPress={() => openHistory("Ditolak")}
                     />
 
                     <StatTile
@@ -981,56 +664,37 @@ export default function DashboardScreen() {
                       value={laboratoryCount}
                       label="Total Laboratorium"
                       tone="blue"
-                      onPress={() =>
-                        goTo("DaftarLab")
-                      }
+                      onPress={() => goTo("DaftarLab")}
                     />
                   </View>
                 </View>
 
                 {/* PENGAJUAN HARI INI */}
-                {summary.createdToday.length >
-                  0 && (
-                  <View
-                    style={styles.section}
-                  >
+                {summary.createdToday.length > 0 && (
+                  <View style={styles.section}>
                     <RequestSectionDashboard
                       title="Pengajuan Hari Ini"
-                      items={
-                        summary.createdToday
-                      }
-                      onRequestPress={
-                        openRequest
-                      }
-                      style={
-                        styles.requestSection
-                      }
+                      items={summary.createdToday}
+                      onRequestPress={openRequest}
+                      style={styles.requestSection}
                     />
                   </View>
                 )}
 
                 {/* RIWAYAT */}
                 <View style={styles.section}>
-                  {historyPreview.length >
-                  0 ? (
+                  {historyPreview.length > 0 ? (
                     <RequestSectionDashboard
                       title="Riwayat Pengajuan Peminjaman"
                       items={historyPreview}
-                      onRequestPress={
-                        openRequest
-                      }
-                      onHeaderPress={() =>
-                        openHistory()
-                      }
+                      onRequestPress={openRequest}
+                      onHeaderPress={() => openHistory()}
                       showArrow
-                      style={
-                        styles.requestSection
-                      }
+                      style={styles.requestSection}
                     />
                   ) : (
                     !loading &&
-                    summary.createdToday
-                      .length === 0 && (
+                    summary.createdToday.length === 0 && (
                       <EmptyState
                         icon="time-outline"
                         title="Belum ada riwayat"
@@ -1041,31 +705,18 @@ export default function DashboardScreen() {
 
                   {requests.length > 0 && (
                     <Pressable
-                      onPress={() =>
-                        openHistory()
-                      }
+                      onPress={() => openHistory()}
                       accessibilityRole="button"
                       style={({ pressed }) => [
                         styles.seeAll,
-                        pressed &&
-                          styles.quickPressed,
+                        pressed && styles.quickPressed,
                       ]}
                     >
-                      <Text
-                        style={
-                          styles.seeAllText
-                        }
-                      >
-                        Lihat semua riwayat
-                        {" "}
-                        ({requests.length})
+                      <Text style={styles.seeAllText}>
+                        Lihat semua riwayat ({requests.length})
                       </Text>
 
-                      <Ionicons
-                        name="arrow-forward"
-                        size={18}
-                        color={C.blue}
-                      />
+                      <Ionicons name="arrow-forward" size={18} color={C.blue} />
                     </Pressable>
                   )}
                 </View>
@@ -1074,10 +725,7 @@ export default function DashboardScreen() {
           </ScrollView>
 
           {/* BOTTOM NAVIGATION */}
-          <BottomNavigation
-            activeRoute="Dashboard"
-            onNavigate={goTo}
-          />
+          <BottomNavigation activeRoute="Dashboard" onNavigate={goTo} />
         </View>
       </View>
 
@@ -1085,74 +733,61 @@ export default function DashboardScreen() {
       <GuruRequestDetailModal
         visible={selected !== null}
         request={selected}
-        onClose={() =>
-          setSelected(null)
-        }
+        onClose={() => setSelected(null)}
       />
 
-      
-{/* ==================== MODAL KONFIRMASI LOGOUT ==================== */}
-<Modal
-  visible={showLogoutModal}
-  transparent
-  animationType="fade"
-  statusBarTranslucent
-  onRequestClose={() => {
-    if (!loggingOut) {
-      setShowLogoutModal(false);
-    }
-  }}
->
-  <View style={styles.modalOverlay}>
-    <View style={styles.modalCard}>
-      <Text style={styles.modalTitle}>
-        Keluar dari SILAKOM?
-      </Text>
+      {/* ==================== MODAL KONFIRMASI LOGOUT ==================== */}
+      <Modal
+        visible={showLogoutModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (!loggingOut) {
+            setShowLogoutModal(false);
+          }
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Keluar dari SILAKOM?</Text>
 
-      <Text style={styles.modalDescription}>
-        Apakah kamu yakin ingin keluar dari akun?
-      </Text>
-
-      <View style={styles.modalActions}>
-        <Pressable
-          disabled={loggingOut}
-          onPress={() => setShowLogoutModal(false)}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.cancelButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={styles.cancelText}>
-            Batal
-          </Text>
-        </Pressable>
-
-        <Pressable
-          disabled={loggingOut}
-          onPress={handleLogout}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.logoutButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          {loggingOut ? (
-            <ActivityIndicator
-              size="small"
-              color={C.white}
-            />
-          ) : (
-            <Text style={styles.logoutText}>
-              Keluar
+            <Text style={styles.modalDescription}>
+              Apakah kamu yakin ingin keluar dari akun?
             </Text>
-          )}
-        </Pressable>
-      </View>
-    </View>
-  </View>
-</Modal>
 
+            <View style={styles.modalActions}>
+              <Pressable
+                disabled={loggingOut}
+                onPress={() => setShowLogoutModal(false)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.cancelButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.cancelText}>Batal</Text>
+              </Pressable>
+
+              <Pressable
+                disabled={loggingOut}
+                onPress={handleLogout}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.logoutButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                {loggingOut ? (
+                  <ActivityIndicator size="small" color={C.white} />
+                ) : (
+                  <Text style={styles.logoutText}>Keluar</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1229,8 +864,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     borderRadius: 90,
-    backgroundColor:
-      "rgba(80,155,255,0.19)",
+    backgroundColor: "rgba(80,155,255,0.19)",
     top: -92,
     right: -72,
   },
@@ -1240,8 +874,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor:
-      "rgba(55,201,208,0.12)",
+    backgroundColor: "rgba(55,201,208,0.12)",
     bottom: -75,
     left: -55,
   },
@@ -1276,8 +909,7 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 14,
-    backgroundColor:
-      "rgba(255,255,255,0.13)",
+    backgroundColor: "rgba(255,255,255,0.13)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1302,8 +934,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor:
-      "rgba(255,255,255,0.14)",
+    backgroundColor: "rgba(255,255,255,0.14)",
   },
 
   heroLabInfo: {
@@ -1333,8 +964,7 @@ const styles = StyleSheet.create({
   heroDivider: {
     height: 1,
     marginVertical: 17,
-    backgroundColor:
-      "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(255,255,255,0.18)",
   },
 
   heroMeta: {
@@ -1428,9 +1058,7 @@ const styles = StyleSheet.create({
 
   quickPressed: {
     opacity: 0.82,
-    transform: [
-      { scale: 0.97 },
-    ],
+    transform: [{ scale: 0.97 }],
   },
 
   // ==================== STATISTICS ====================
@@ -1541,80 +1169,78 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
 
+  // ==================== LOGOUT MODAL ====================
 
-// ==================== LOGOUT MODAL ====================
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(14, 29, 62, 0.50)",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
 
-modalOverlay: {
-  flex: 1,
-  backgroundColor: "rgba(14, 29, 62, 0.50)",
-  alignItems: "center",
-  justifyContent: "center",
-  paddingHorizontal: 24,
-},
+  modalCard: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: C.white,
+    borderRadius: 18,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 20,
+    alignItems: "center",
+  },
 
-modalCard: {
-  width: "100%",
-  maxWidth: 360,
-  backgroundColor: C.white,
-  borderRadius: 18,
-  paddingHorizontal: 20,
-  paddingTop: 24,
-  paddingBottom: 20,
-  alignItems: "center",
-},
+  modalTitle: {
+    color: C.heading,
+    fontSize: 17,
+    fontWeight: "800",
+    textAlign: "center",
+  },
 
-modalTitle: {
-  color: C.heading,
-  fontSize: 17,
-  fontWeight: "800",
-  textAlign: "center",
-},
+  modalDescription: {
+    color: C.muted,
+    fontSize: 12,
+    lineHeight: 19,
+    textAlign: "center",
+    marginTop: 9,
+    marginBottom: 22,
+  },
 
-modalDescription: {
-  color: C.muted,
-  fontSize: 12,
-  lineHeight: 19,
-  textAlign: "center",
-  marginTop: 9,
-  marginBottom: 22,
-},
+  modalActions: {
+    width: "100%",
+    flexDirection: "row",
+    gap: 10,
+  },
 
-modalActions: {
-  width: "100%",
-  flexDirection: "row",
-  gap: 10,
-},
+  cancelButton: {
+    flex: 1,
+    minHeight: 43,
+    borderRadius: 11,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
-cancelButton: {
-  flex: 1,
-  minHeight: 43,
-  borderRadius: 11,
-  backgroundColor: "#F1F5F9",
-  borderWidth: 1,
-  borderColor: "#E2E8F0",
-  alignItems: "center",
-  justifyContent: "center",
-},
+  cancelText: {
+    color: C.body,
+    fontWeight: "700",
+    fontSize: 12,
+  },
 
-cancelText: {
-  color: C.body,
-  fontWeight: "700",
-  fontSize: 12,
-},
+  logoutButton: {
+    flex: 1,
+    minHeight: 43,
+    borderRadius: 11,
+    backgroundColor: C.blue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
-logoutButton: {
-  flex: 1,
-  minHeight: 43,
-  borderRadius: 11,
-  backgroundColor: C.blue,
-  alignItems: "center",
-  justifyContent: "center",
-},
-
-logoutText: {
-  color: C.white,
-  fontWeight: "800",
-  fontSize: 12,
-},
-
+  logoutText: {
+    color: C.white,
+    fontWeight: "800",
+    fontSize: 12,
+  },
 });

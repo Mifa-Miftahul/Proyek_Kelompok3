@@ -1469,7 +1469,6 @@ const styles = StyleSheet.create({
 
   // BOOKING CARD
   bookingCard: {
-    height: "100%",
     backgroundColor: C.white,
     borderRadius: 19,
     padding: 16,
