@@ -7,6 +7,8 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Modal,
+  ScrollView,
 } from 'react-native';
 
 import LabDropdown, {
@@ -46,6 +48,343 @@ type BookingErrors = {
 type Props = {
   onSubmit: (data: BookingFormData) => void | Promise<void>;
 };
+
+// ==================== CLASS SUBJECT MAPPING ====================
+
+const CLASS_SUBJECT_MAPPING: Record<string, string[]> = {
+  'X TKJ 1': [
+    'Dasar-Dasar TJKT',
+    'Informatika',
+    'K3LH dan Budaya Kerja Industri serta Alat Ukur',
+    'Media dan Jaringan Telekomunikasi',
+    'Proses Bisnis di Bidang Teknik Jaringan Komputer dan Telekomunikasi',
+  ],
+
+  'X TKJ 2': [
+    'Dasar-Dasar TJKT',
+    'Informatika',
+    'K3LH dan Budaya Kerja Industri serta Alat Ukur',
+    'Media dan Jaringan Telekomunikasi',
+    'Proses Bisnis di Bidang Teknik Jaringan Komputer dan Telekomunikasi',
+  ],
+
+  'X TKJ 3': [
+    'Dasar-Dasar TJKT',
+    'Informatika',
+    'K3LH dan Budaya Kerja Industri serta Alat Ukur',
+    'Media dan Jaringan Telekomunikasi',
+    'Proses Bisnis di Bidang Teknik Jaringan Komputer dan Telekomunikasi',
+  ],
+
+  'XI TKJ 1': [
+    'Administrasi Sistem Jaringan',
+    'Keamanan Jaringan',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Pemasangan dan Konfigurasi Perangkat Jaringan',
+    'Perencanaan dan Pengalamatan Jaringan',
+    'Sistem IoT',
+    'Teknologi Jaringan Kabel dan Nirkabel',
+  ],
+
+  'XI TKJ 2': [
+    'Administrasi Sistem Jaringan',
+    'Keamanan Jaringan',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Pemasangan dan Konfigurasi Perangkat Jaringan',
+    'Perencanaan dan Pengalamatan Jaringan',
+    'Sistem IoT',
+    'Teknologi Jaringan Kabel dan Nirkabel',
+  ],
+
+  'XII TKJ 1': [
+    'Administrasi Sistem Jaringan',
+    'Keamanan Jaringan',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Pemasangan dan Konfigurasi Perangkat Jaringan',
+    'Perencanaan dan Pengalamatan Jaringan',
+    'Sistem IoT',
+    'Teknologi Jaringan Kabel dan Nirkabel',
+  ],
+
+  'XII TKJ 2': [
+    'Administrasi Sistem Jaringan',
+    'Keamanan Jaringan',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Pemasangan dan Konfigurasi Perangkat Jaringan',
+    'Perencanaan dan Pengalamatan Jaringan',
+    'Sistem IoT',
+    'Teknologi Jaringan Kabel dan Nirkabel',
+  ],
+
+  'XII TKJ 3': [
+    'Administrasi Sistem Jaringan',
+    'Keamanan Jaringan',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Pemasangan dan Konfigurasi Perangkat Jaringan',
+    'Perencanaan dan Pengalamatan Jaringan',
+    'Sistem IoT',
+    'Teknologi Jaringan Kabel dan Nirkabel',
+  ],
+
+  'XII TKJ 4': [
+    'Administrasi Sistem Jaringan',
+    'Keamanan Jaringan',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Pemasangan dan Konfigurasi Perangkat Jaringan',
+    'Perencanaan dan Pengalamatan Jaringan',
+    'Sistem IoT',
+    'Teknologi Jaringan Kabel dan Nirkabel',
+  ],
+};
+
+const CLASS_OPTIONS = Object.keys(CLASS_SUBJECT_MAPPING);
+
+// ==================== DROPDOWN COMPONENT ====================
+
+type DropdownFieldProps = {
+  label: string;
+  value: string;
+  placeholder: string;
+  options: string[];
+  disabled?: boolean;
+  error?: string;
+  onSelect: (value: string) => void;
+};
+
+function DropdownField({
+  label,
+  value,
+  placeholder,
+  options,
+  disabled = false,
+  error,
+  onSelect,
+}: DropdownFieldProps) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <View style={dropdownStyles.container}>
+      <Text style={dropdownStyles.label}>
+        {label}{' '}
+        <Text style={dropdownStyles.required}>*</Text>
+      </Text>
+
+      <Pressable
+        onPress={() => {
+          if (!disabled) {
+            setVisible(true);
+          }
+        }}
+        disabled={disabled}
+        style={[
+          dropdownStyles.field,
+          error ? dropdownStyles.errorField : null,
+          disabled ? dropdownStyles.disabledField : null,
+        ]}
+      >
+        <Text
+          style={[
+            dropdownStyles.value,
+            !value && dropdownStyles.placeholder,
+          ]}
+        >
+          {value || placeholder}
+        </Text>
+
+        <Text style={dropdownStyles.arrow}>⌄</Text>
+      </Pressable>
+
+      {error ? (
+        <Text style={dropdownStyles.errorText}>
+          {error}
+        </Text>
+      ) : null}
+
+      <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setVisible(false)}
+      >
+        <Pressable
+          style={dropdownStyles.overlay}
+          onPress={() => setVisible(false)}
+        >
+          <Pressable
+            style={dropdownStyles.modalContent}
+            onPress={(event) => event.stopPropagation()}
+          >
+            <Text style={dropdownStyles.modalTitle}>
+              Pilih {label}
+            </Text>
+
+            <ScrollView
+              style={dropdownStyles.optionsList}
+              showsVerticalScrollIndicator
+              keyboardShouldPersistTaps="handled"
+            >
+              {options.map((option) => (
+                <Pressable
+                  key={option}
+                  style={[
+                    dropdownStyles.option,
+                    value === option &&
+                      dropdownStyles.selectedOption,
+                  ]}
+                  onPress={() => {
+                    onSelect(option);
+                    setVisible(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      dropdownStyles.optionText,
+                      value === option &&
+                        dropdownStyles.selectedOptionText,
+                    ]}
+                  >
+                    {option}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            <Pressable
+              onPress={() => setVisible(false)}
+              style={dropdownStyles.closeButton}
+            >
+              <Text style={dropdownStyles.closeButtonText}>
+                Tutup
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+// ==================== DROPDOWN STYLES ====================
+
+const dropdownStyles = StyleSheet.create({
+  container: {
+    marginBottom: 16,
+  },
+
+  label: {
+    color: '#334155',
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 7,
+  },
+
+  required: {
+    color: '#DC2626',
+  },
+
+  field: {
+    minHeight: 46,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 9,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+  },
+
+  disabledField: {
+    backgroundColor: '#F1F5F9',
+  },
+
+  errorField: {
+    borderColor: '#DC2626',
+  },
+
+  value: {
+    flex: 1,
+    color: '#334155',
+    fontSize: 12,
+  },
+
+  placeholder: {
+    color: '#94A3B8',
+  },
+
+  arrow: {
+    fontSize: 20,
+    color: '#64748B',
+    marginLeft: 8,
+  },
+
+  errorText: {
+    color: '#DC2626',
+    fontSize: 11,
+    marginTop: 5,
+  },
+
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 16,
+    maxHeight: '75%',
+  },
+
+  modalTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 12,
+  },
+
+  optionsList: {
+    maxHeight: 350,
+  },
+
+  option: {
+    paddingVertical: 13,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    borderRadius: 7,
+  },
+
+  selectedOption: {
+    backgroundColor: '#EFF6FF',
+  },
+
+  optionText: {
+    fontSize: 12,
+    color: '#334155',
+  },
+
+  selectedOptionText: {
+    color: '#223F91',
+    fontWeight: '700',
+  },
+
+  closeButton: {
+    marginTop: 12,
+    padding: 11,
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 8,
+  },
+
+  closeButtonText: {
+    color: '#334155',
+    fontWeight: '600',
+    fontSize: 12,
+  },
+});
 
 // ==================== VALIDATION ====================
 
@@ -144,6 +483,9 @@ export default function BookingForm({
   const [laboratories, setLaboratories] = useState<Laboratory[]>([]);
   const [loadingLabs, setLoadingLabs] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // Mata pelajaran mengikuti kelas yang dipilih.
+  const subjectOptions = CLASS_SUBJECT_MAPPING[className] ?? [];
 
   // ==================== AI EQUIPMENT RECOMMENDATION ====================
 
@@ -408,28 +750,44 @@ export default function BookingForm({
         error={errors.time}
       />
 
-      <BookingTextInput
+      {/* ==================== DROPDOWN KELAS ==================== */}
+
+      <DropdownField
         label="Kelas"
-        required
         value={className}
-        onChangeText={(value) => {
+        placeholder="Pilih kelas"
+        options={CLASS_OPTIONS}
+        error={errors.className}
+        onSelect={(value) => {
           setClassName(value);
+
+          // Reset mata pelajaran ketika kelas berubah.
+          setSubject('');
+
           clearRecommendation();
 
           setErrors((prev) => ({
             ...prev,
             className: '',
+            subject: '',
           }));
         }}
-        placeholder="Contoh: XI TKJ 1"
-        error={errors.className}
       />
 
-      <BookingTextInput
+      {/* ==================== DROPDOWN MATA PELAJARAN ==================== */}
+
+      <DropdownField
         label="Mata Pelajaran"
-        required
         value={subject}
-        onChangeText={(value) => {
+        placeholder={
+          className
+            ? 'Pilih mata pelajaran'
+            : 'Pilih kelas terlebih dahulu'
+        }
+        options={subjectOptions}
+        disabled={!className}
+        error={errors.subject}
+        onSelect={(value) => {
           setSubject(value);
           clearRecommendation();
 
@@ -438,8 +796,6 @@ export default function BookingForm({
             subject: '',
           }));
         }}
-        placeholder="Contoh: Administrasi Sistem Jaringan"
-        error={errors.subject}
       />
 
       <BookingTextInput

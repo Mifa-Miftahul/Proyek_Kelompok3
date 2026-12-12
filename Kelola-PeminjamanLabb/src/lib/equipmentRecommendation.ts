@@ -7,6 +7,7 @@ export type EquipmentRecommendationRequest = {
   purpose: string;
 };
 
+// Format yang digunakan oleh BookingForm.tsx
 export type EquipmentRecommendationResponse = {
   model_name: string;
   data_notice: string;
@@ -14,6 +15,17 @@ export type EquipmentRecommendationResponse = {
     equipment: string;
     source: string;
   }[];
+};
+
+// Format respons asli dari FastAPI
+type ApiRecommendationResponse = {
+  success: boolean;
+  model: string;
+  recommendations: {
+    equipment: string;
+    source: string;
+  }[];
+  notice: string;
 };
 
 const API_URL = process.env.EXPO_PUBLIC_AI_API_URL;
@@ -28,16 +40,20 @@ export async function getEquipmentRecommendations(
   }
 
   const baseUrl = API_URL.replace(/\/$/, '');
+
   let response: Response;
 
   try {
-    response = await fetch(`${baseUrl}/recommend-equipment`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    response = await fetch(
+      `${baseUrl}/recommend-equipment`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
+    );
   } catch {
     throw new Error(
       'Tidak dapat terhubung ke server AI. Pastikan FastAPI aktif dan alamat IP pada .env benar.',
@@ -55,5 +71,18 @@ export async function getEquipmentRecommendations(
     );
   }
 
-  return (await response.json()) as EquipmentRecommendationResponse;
+  const data =
+    (await response.json()) as ApiRecommendationResponse;
+
+  if (!data.success) {
+    throw new Error(
+      'Server AI tidak berhasil menghasilkan rekomendasi.',
+    );
+  }
+
+  return {
+    model_name: data.model,
+    data_notice: data.notice,
+    recommendations: data.recommendations ?? [],
+  };
 }
