@@ -59,9 +59,8 @@ export default function AuthCallbackScreen() {
         // openAuthSessionAsync().
         if (Platform.OS !== "web") {
           if (mounted) {
-            setStatus("error");
             setMessage(
-              "Selesaikan login Google melalui halaman Login SILAKOM."
+              "Login Google sedang diselesaikan. Mohon tunggu..."
             );
           }
           return;
