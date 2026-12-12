@@ -857,11 +857,39 @@ export default function DashboardLaboran() {
           error
         );
 
-        setErrorMessage(
+        const message =
           error instanceof Error
             ? error.message
-            : "Terjadi kesalahan saat memuat Dashboard Laboran."
-        );
+            : "Terjadi kesalahan saat memuat Dashboard Laboran.";
+
+        // Hanya kondisi autentikasi yang mengarahkan ke login.
+        const authenticationError = [
+          "Sesi login tidak ditemukan. Silakan login kembali.",
+          "Profil pengguna tidak ditemukan.",
+          "Akun bukan Laboran aktif.",
+        ].includes(message);
+
+        if (authenticationError) {
+          setNamaLaboran("Laboran");
+          setRequests([]);
+          setTotalLab(0);
+          setTotalPerangkat(0);
+          setPendingCount(0);
+          setAcceptedCount(0);
+          setErrorMessage("");
+
+          try {
+            await supabase.auth.signOut();
+          } catch (signOutError) {
+            console.warn("Gagal membersihkan sesi Laboran:", signOutError);
+          }
+
+          router.replace("/login" as never);
+          return;
+        }
+
+        // Gangguan jaringan/database tidak dianggap logout.
+        setErrorMessage(message);
       } finally {
         if (
           sequence === loadSequence.current

@@ -169,7 +169,7 @@ export default function Peminjaman() {
         throw error;
       }
 
-      router.replace("/" as never);
+      router.replace("/login" as never);
     } catch (error) {
       console.error(
         "Gagal logout:",

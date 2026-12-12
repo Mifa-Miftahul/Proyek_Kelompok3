@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import {
@@ -51,6 +52,20 @@ export default function LoginForm() {
   const [status, setStatus] = useState<LoginStatus>("idle");
 
   const busy = loading || googleLoading;
+
+  // Bersihkan status lama setiap kali halaman login kembali aktif.
+  useFocusEffect(
+    useCallback(() => {
+      setNip("");
+      setPassword("");
+      setShowPassword(false);
+      setErrors({});
+      setLoginError("");
+      setLoading(false);
+      setGoogleLoading(false);
+      setStatus("idle");
+    }, [])
+  );
 
   const clearError = () => {
     setLoginError("");
